@@ -773,8 +773,8 @@ export function createEnglandTrip() {
         dueBy: 'Booked · Confirm bassinet seats',
         status: 'booked',
         confirmationCode: '',
-        costLocal: 0,
-        notes: 'Outbound Mon Feb 22: AC 854 (787-10) YYZ T1 18:20 → LHR T2 06:30+1 (7h10m). Return Mon Mar 8: AC 859 (777-300ER, Wi-Fi) LHR T2 18:00 → YYZ T1 21:00 (8h). Economy Standard (K). Confirm Lucy bassinet bulkhead seats!',
+        costLocal: 2205,
+        notes: 'Paid $4,078.66 CAD. Outbound Mon Feb 22: AC 854 (787-10) YYZ T1 18:20 → LHR T2 06:30+1 (7h10m). Return Mon Mar 8: AC 859 (777-300ER, Wi-Fi) LHR T2 18:00 → YYZ T1 21:00 (8h). Economy Standard (K). Confirm Lucy bassinet bulkhead seats!',
         url: 'https://www.aircanada.com/',
       },
       {
@@ -809,8 +809,8 @@ export function createEnglandTrip() {
         dueBy: 'Feb 23 (4 PM) – Feb 27 (11 AM)',
         status: 'booked',
         confirmationCode: '',
-        costLocal: 0,
-        notes: 'Entire home hosted by Genevieve. Address: 4 Old Oak, Cottonmill Ln, St Albans AL1 2EF, UK. Check-in after 4:00 PM Tue Feb 23; checkout by 11:00 AM Sat Feb 27.',
+        costLocal: 445,
+        notes: 'Paid $822.32 CAD. Entire home hosted by Genevieve. Address: 4 Old Oak, Cottonmill Ln, St Albans AL1 2EF, UK. Check-in after 4:00 PM Tue Feb 23; checkout by 11:00 AM Sat Feb 27.',
         url: 'https://www.airbnb.com/',
       },
       {
@@ -1007,7 +1007,8 @@ export function createEnglandTrip() {
       },
     ],
     budgetItems: [
-      { id: 'bud-1', category: 'Lodging', label: 'St Albans Airbnb — 4 Old Oak (4 nights, Feb 23–27)', amountLocal: 680, paid: true, notes: 'Booked (Host: Genevieve) — adjust to exact total paid' },
+      { id: 'bud-0', category: 'Flights', label: 'Air Canada Round-Trip Flights (AC 854 & AC 859)', amountLocal: 2205, paid: true, notes: 'Booked — $4,078.66 CAD paid' },
+      { id: 'bud-1', category: 'Lodging', label: 'St Albans Airbnb — 4 Old Oak (4 nights, Feb 23–27)', amountLocal: 445, paid: true, notes: 'Booked (Host: Genevieve) — $822.32 CAD paid' },
       { id: 'bud-2', category: 'Lodging', label: 'Flore Airbnb — The Stables at The Old Vicarage (1 night)', amountLocal: 180, paid: false, notes: 'Sat Feb 27' },
       { id: 'bud-3', category: 'Lodging', label: 'Dodford Manor On-Site Overnight (1 night)', amountLocal: 200, paid: false, notes: 'Sun Feb 28 wedding night' },
       { id: 'bud-4', category: 'Lodging', label: 'Premier Inn London Waterloo (2 rooms × 7 nights)', amountLocal: 1750, paid: false, notes: 'Mar 1–8 central base' },

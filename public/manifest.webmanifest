@@ -1,0 +1,17 @@
+{
+  "name": "Wayfarer — Trip Planner",
+  "short_name": "Wayfarer",
+  "description": "Offline-capable multi-trip planner with itineraries, dining guides, packing lists, bookings, and budgets.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F9F7F2",
+  "theme_color": "#1E4D3B",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+services:
+  trip-planner:
+    image: ghcr.io/d-wierdsma/trip-planner:latest
+    # Or build locally:
+    # build: .
+    container_name: trip-planner
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/app/data
+    environment:
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - BACKUP_MAX_SNAPSHOTS=30
+      # Optional: Automatic off-site backup to a private GitHub Gist.
+      # Create a GitHub fine-grained token with ONLY "Gists: Read and write".
+      # Leave BACKUP_GIST_ID blank on first run and the server will create a
+      # secret Gist automatically and print its ID in the container logs.
+      # If your home server ever dies, set both values on a new server to auto-restore!
+      # - BACKUP_GIST_TOKEN=ghp_your_token_here
+      # - BACKUP_GIST_ID=your_secret_gist_id

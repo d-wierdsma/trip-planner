@@ -36,6 +36,24 @@ import { SyncDataModal } from './components/SyncDataModal.jsx';
 import { uid } from './utils/format.js';
 
 const LOCAL_CACHE_KEY = 'wayfarer_trips_store_v1';
+const PENDING_SYNC_KEY = 'wayfarer_pending_sync_v1';
+
+function hasPendingOfflineEdits() {
+  try {
+    return localStorage.getItem(PENDING_SYNC_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function setPendingOfflineEdits(flag) {
+  try {
+    if (flag) localStorage.setItem(PENDING_SYNC_KEY, '1');
+    else localStorage.removeItem(PENDING_SYNC_KEY);
+  } catch {
+    // ignore
+  }
+}
 
 function loadLocalFallback() {
   try {
@@ -64,59 +82,86 @@ export default function App() {
   const hydratedRef = useRef(false);
   const saveTimerRef = useRef(null);
 
-  const fetchFromServer = useCallback(async (showToast = false) => {
+  const pushStoreToServer = useCallback(async (targetStore, silent = false) => {
+    setSyncState('saving');
     try {
-      const res = await fetch('/api/trips');
+      const res = await fetch('/api/trips', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ store: targetStore }),
+      });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const envelope = await res.json();
-      if (envelope?.store?.trips?.length) {
-        setStore(envelope.store);
-        try {
-          localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(envelope.store));
-        } catch {
-          // ignore
-        }
-        setSyncState('saved');
-        if (showToast) toast.success('Synced latest trips from server');
-      }
+      setPendingOfflineEdits(false);
+      setSyncState('saved');
+      if (!silent) toast.success('Synced offline edits to server');
+      return true;
     } catch {
+      setPendingOfflineEdits(true);
       setSyncState('offline');
-      if (showToast) toast('Server unavailable — using local copy');
-    } finally {
-      hydratedRef.current = true;
+      return false;
     }
   }, []);
 
+  const fetchFromServer = useCallback(
+    async (showToast = false) => {
+      // Never clobber unsynced offline edits when the server comes back online — push them first!
+      if (hasPendingOfflineEdits()) {
+        const local = loadLocalFallback();
+        const pushed = await pushStoreToServer(local, !showToast);
+        hydratedRef.current = true;
+        if (pushed) return;
+      }
+
+      try {
+        const res = await fetch('/api/trips');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const envelope = await res.json();
+        if (envelope?.store?.trips?.length) {
+          setStore(envelope.store);
+          try {
+            localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(envelope.store));
+          } catch {
+            // ignore
+          }
+          setSyncState('saved');
+          if (showToast) toast.success('Synced latest trips from server');
+        }
+      } catch {
+        setSyncState('offline');
+        if (showToast) toast('Server unreachable — working from offline phone cache');
+      } finally {
+        hydratedRef.current = true;
+      }
+    },
+    [pushStoreToServer]
+  );
+
   useEffect(() => {
     fetchFromServer(false);
+    const onOnline = () => fetchFromServer(true);
+    window.addEventListener('online', onOnline);
     return () => {
+      window.removeEventListener('online', onOnline);
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     };
   }, [fetchFromServer]);
 
-  const schedulePersist = useCallback((nextStore) => {
-    try {
-      localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(nextStore));
-    } catch {
-      // ignore
-    }
-    if (!hydratedRef.current) return;
-    setSyncState('saving');
-    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-    saveTimerRef.current = setTimeout(async () => {
+  const schedulePersist = useCallback(
+    (nextStore) => {
       try {
-        const res = await fetch('/api/trips', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ store: nextStore }),
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        setSyncState('saved');
+        localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(nextStore));
       } catch {
-        setSyncState('offline');
+        // ignore
       }
-    }, 350);
-  }, []);
+      if (!hydratedRef.current) return;
+      setSyncState('saving');
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = setTimeout(() => {
+        pushStoreToServer(nextStore, true);
+      }, 350);
+    },
+    [pushStoreToServer]
+  );
 
   const updateStore = useCallback(
     (updater) => {
@@ -213,6 +258,18 @@ export default function App() {
   function handleImportLibrary(importedStore) {
     updateStore(importedStore);
     toast.success(`Imported ${importedStore.trips.length} trips`);
+  }
+
+  function handleRestoreEnvelope(envelope) {
+    if (!envelope?.store?.trips?.length) return;
+    setStore(envelope.store);
+    try {
+      localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(envelope.store));
+    } catch {
+      // ignore
+    }
+    setPendingOfflineEdits(false);
+    setSyncState('saved');
   }
 
   async function handleResetWorkspace() {
@@ -533,6 +590,7 @@ export default function App() {
         activeTrip={activeTrip}
         onImportTrip={handleImportTrip}
         onImportLibrary={handleImportLibrary}
+        onRestoreEnvelope={handleRestoreEnvelope}
         onResetWorkspace={handleResetWorkspace}
       />
 

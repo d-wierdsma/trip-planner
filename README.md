@@ -1,6 +1,6 @@
 # Wayfarer — Multi-Trip Planner
 
-A self-hostable, collaborative multi-trip planner built with React 19, Vite 6, Tailwind CSS v4, `ui-sdk`, and an Express JSON persistence backend. Comes pre-seeded with the **England 2027 Family Trip** and supports creating, duplicating, and managing unlimited trips.
+A self-hostable, offline-resilient multi-trip planner built with React 19, Vite 6, Tailwind CSS v4, `ui-sdk`, and an Express JSON persistence backend. Comes pre-seeded with the **England 2027 Family Trip** and supports creating, duplicating, and managing unlimited trips.
 
 ## Features
 
@@ -10,7 +10,15 @@ A self-hostable, collaborative multi-trip planner built with React 19, Vite 6, T
 - **Family Packing Checklist:** Per-person/category progress bars, hide-packed toggle, custom categories, inline quick-add, and one-click uncheck-all for trip reuse.
 - **Pre-Trip Booking Tracker:** One-click status cycling (`To Book` → `In Progress` → `Booked`), deadlines, click-to-copy confirmation codes, and booking links.
 - **Dual-Currency Budget Estimator:** Live local & home currency totals, category breakdown bars, inline editing, paid checkboxes, and live exchange rate adjustment.
-- **Server-Side Persistence & JSON Backups:** Automatically saves edits atomically to `DATA_DIR/trips-data.json` so edits sync across devices when self-hosted, plus single-trip and full-library JSON export/import.
+
+## 4-Layer Home Server Backup & Offline Safety
+
+Designed so your itinerary stays accessible and safe even if your home server randomly shuts down while you're traveling:
+
+1. **Offline Phone Mode (PWA + Offline Edit Queue):** Open Wayfarer on your phone and tap **Share → Add to Home Screen**. The Service Worker caches the full app and latest trips locally; if your home server goes offline, you can still view and edit everything, and pending changes automatically sync back when your server returns.
+2. **Automatic Off-Site Cloud Backup (Private GitHub Gist):** Set `BACKUP_GIST_TOKEN` (a GitHub token with only `Gists: Read & Write` permission) in `docker-compose.yml`. Every save automatically syncs to a secret GitHub Gist in the background. If your home server dies or you rebuild on a new box, set both `BACKUP_GIST_TOKEN` and `BACKUP_GIST_ID` and the container **auto-restores all trips on startup**.
+3. **Automatic Rolling Server Snapshots:** Stored in `data/backups/` (keeps the latest 30 snapshots) with one-click restore in the **Backups & Offline** modal.
+4. **One-Click Standalone Offline HTML Binder:** Export a single self-contained `.html` file of any trip (save to iCloud Drive / Apple Files / email) that opens on any phone with zero internet and zero server.
 
 ## Quick Start
 
@@ -24,22 +32,17 @@ Open `http://127.0.0.1:3000`.
 
 ### Development (hot reload)
 
-Run the API server and Vite dev server in separate terminals:
-
 ```bash
 npm run dev:server
 npm run dev
 ```
 
-## Docker
+## Home Server Deployment (Docker Compose)
 
 ```bash
-docker build -t trip-planner .
-docker run -d \
-  -p 3000:3000 \
-  -v trip-planner-data:/app/data \
-  --name trip-planner \
-  trip-planner
+docker compose up -d
 ```
+
+See [`docker-compose.yml`](./docker-compose.yml) to enable `BACKUP_GIST_TOKEN` / `BACKUP_GIST_ID` for automatic off-site GitHub Gist backups.
 
 Published multi-arch images (`linux/amd64`, `linux/arm64`) are pushed to `ghcr.io/d-wierdsma/trip-planner` via `.github/workflows/docker-publish.yml`.

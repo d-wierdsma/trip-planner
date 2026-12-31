@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wayfarer-offline-v2';
+const CACHE_NAME = 'wayfarer-offline-v3';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -8,6 +8,12 @@ const APP_SHELL = [
   '/covers/st-albans.jpg',
   '/covers/countryside-wedding.jpg',
   '/covers/london-southbank.jpg',
+  '/covers/day-flight.jpg',
+  '/covers/day-wb-studio.jpg',
+  '/covers/day-zoo.jpg',
+  '/covers/day-bletchley.jpg',
+  '/covers/day-museum.jpg',
+  '/covers/day-borough-tower.jpg',
 ];
 
 self.addEventListener('install', (event) => {

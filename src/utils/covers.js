@@ -7,7 +7,7 @@ export const COVER_PRESETS = [
   },
   {
     id: 'st-albans',
-    label: 'English Market Town',
+    label: 'St Albans & Park',
     url: '/covers/st-albans.jpg',
     gradient: 'from-[#1E4D3B] via-[#265A45] to-[#1A3D2E]',
   },
@@ -24,6 +24,42 @@ export const COVER_PRESETS = [
     gradient: 'from-[#1E3A52] via-[#2C4A63] to-[#182E42]',
   },
   {
+    id: 'day-flight',
+    label: 'Twilight Flight',
+    url: '/covers/day-flight.jpg',
+    gradient: 'from-[#1E3A52] via-[#364F6B] to-[#18293A]',
+  },
+  {
+    id: 'day-wb-studio',
+    label: 'Steam Express',
+    url: '/covers/day-wb-studio.jpg',
+    gradient: 'from-[#5B2333] via-[#7A3042] to-[#3D1622]',
+  },
+  {
+    id: 'day-zoo',
+    label: 'Wildlife Hills',
+    url: '/covers/day-zoo.jpg',
+    gradient: 'from-[#1E4D3B] via-[#356347] to-[#143629]',
+  },
+  {
+    id: 'day-bletchley',
+    label: 'Victorian Mansion',
+    url: '/covers/day-bletchley.jpg',
+    gradient: 'from-[#6B3B28] via-[#844B34] to-[#4A281B]',
+  },
+  {
+    id: 'day-museum',
+    label: 'Grand Museum Hall',
+    url: '/covers/day-museum.jpg',
+    gradient: 'from-[#5C4532] via-[#7A5D45] to-[#3D2E21]',
+  },
+  {
+    id: 'day-borough-tower',
+    label: 'Tower Bridge',
+    url: '/covers/day-borough-tower.jpg',
+    gradient: 'from-[#1E3A52] via-[#2C4A63] to-[#182E42]',
+  },
+  {
     id: 'japan-kyoto',
     label: 'Kyoto & Asia',
     url: '/covers/japan-kyoto.jpg',
@@ -37,22 +73,82 @@ export const COVER_PRESETS = [
   },
 ];
 
-export const ENGLAND_DAY_COORDS = {
-  'day-01': { coords: [51.47, -0.4543], mapLabel: 'London Heathrow Airport (LHR T2)' },
-  'day-02': { coords: [51.7495, -0.351], mapLabel: '4 Old Oak & Verulamium Park, St Albans' },
-  'day-03': { coords: [51.6906, -0.418], mapLabel: 'Warner Bros. Studio Tour London, Leavesden' },
-  'day-04': { coords: [51.8492, -0.5409], mapLabel: 'Whipsnade Zoo, Dunstable' },
-  'day-05': { coords: [51.7505, -0.3422], mapLabel: 'St Albans Cathedral & Market' },
-  'day-06': { coords: [51.9977, -0.7407], mapLabel: 'Bletchley Park → Flore & The Boat House' },
-  'day-07': { coords: [52.2389, -1.1112], mapLabel: 'Dodford Manor Barns, Northamptonshire' },
-  'day-08': { coords: [51.5019, -0.118], mapLabel: 'Premier Inn Waterloo & South Bank' },
-  'day-09': { coords: [51.5094, -0.1886], mapLabel: 'Diana Memorial Playground & Selfridges' },
-  'day-10': { coords: [51.4967, -0.1764], mapLabel: 'Natural History Museum, South Kensington' },
-  'day-11': { coords: [51.4988, -0.1436], mapLabel: 'Westminster Bridge, St James’s Park & Royal Mews' },
-  'day-12': { coords: [51.5033, -0.1195], mapLabel: 'The London Eye & Covent Garden' },
-  'day-13': { coords: [51.5055, -0.0754], mapLabel: 'Borough Market & Tower Bridge' },
-  'day-14': { coords: [51.5058, -0.1145], mapLabel: 'South Bank & Central London' },
-  'day-15': { coords: [51.47, -0.4543], mapLabel: 'London Heathrow Terminal 2 (AC 859)' },
+export const ENGLAND_DAY_VISUALS = {
+  'day-01': {
+    coords: [51.47, -0.4543],
+    mapLabel: 'London Heathrow Airport (LHR T2)',
+    coverImage: '/covers/day-flight.jpg',
+  },
+  'day-02': {
+    coords: [51.7495, -0.351],
+    mapLabel: '4 Old Oak & Verulamium Park, St Albans',
+    coverImage: '/covers/st-albans.jpg',
+  },
+  'day-03': {
+    coords: [51.6906, -0.418],
+    mapLabel: 'Warner Bros. Studio Tour London, Leavesden',
+    coverImage: '/covers/day-wb-studio.jpg',
+  },
+  'day-04': {
+    coords: [51.8492, -0.5409],
+    mapLabel: 'Whipsnade Zoo, Dunstable',
+    coverImage: '/covers/day-zoo.jpg',
+  },
+  'day-05': {
+    coords: [51.7505, -0.3422],
+    mapLabel: 'St Albans Cathedral & Market',
+    coverImage: '/covers/st-albans.jpg',
+  },
+  'day-06': {
+    coords: [51.9977, -0.7407],
+    mapLabel: 'Bletchley Park → Flore & The Boat House',
+    coverImage: '/covers/day-bletchley.jpg',
+  },
+  'day-07': {
+    coords: [52.2389, -1.1112],
+    mapLabel: 'Dodford Manor Barns, Northamptonshire',
+    coverImage: '/covers/countryside-wedding.jpg',
+  },
+  'day-08': {
+    coords: [51.5019, -0.118],
+    mapLabel: 'Premier Inn Waterloo & South Bank',
+    coverImage: '/covers/london-southbank.jpg',
+  },
+  'day-09': {
+    coords: [51.5094, -0.1886],
+    mapLabel: 'Diana Memorial Playground & Selfridges',
+    coverImage: '/covers/england-hero.jpg',
+  },
+  'day-10': {
+    coords: [51.4967, -0.1764],
+    mapLabel: 'Natural History Museum, South Kensington',
+    coverImage: '/covers/day-museum.jpg',
+  },
+  'day-11': {
+    coords: [51.4988, -0.1436],
+    mapLabel: 'Westminster Bridge, St James’s Park & Royal Mews',
+    coverImage: '/covers/england-hero.jpg',
+  },
+  'day-12': {
+    coords: [51.5033, -0.1195],
+    mapLabel: 'The London Eye & Covent Garden',
+    coverImage: '/covers/london-southbank.jpg',
+  },
+  'day-13': {
+    coords: [51.5055, -0.0754],
+    mapLabel: 'Borough Market & Tower Bridge',
+    coverImage: '/covers/day-borough-tower.jpg',
+  },
+  'day-14': {
+    coords: [51.5058, -0.1145],
+    mapLabel: 'South Bank & Central London',
+    coverImage: '/covers/london-southbank.jpg',
+  },
+  'day-15': {
+    coords: [51.47, -0.4543],
+    mapLabel: 'London Heathrow Terminal 2 (AC 859)',
+    coverImage: '/covers/day-flight.jpg',
+  },
 };
 
 const ENGLAND_LEG_COVERS = {
@@ -71,22 +167,31 @@ export function enrichTripVisuals(trip) {
     trip.id === 'england-2027' ||
     /england|london|st albans/i.test(`${trip.meta?.title || ''} ${trip.meta?.locations || ''}`);
 
+  const nextLegs = (trip.meta?.legs || []).map((leg) => ({
+    ...leg,
+    coverImage: leg.coverImage || (isEngland ? ENGLAND_LEG_COVERS[leg.id] : undefined),
+  }));
+  const legCoverById = new Map(nextLegs.map((l) => [l.id, l.coverImage]));
+
+  const tripCover =
+    trip.meta?.coverImage || (isEngland ? '/covers/england-hero.jpg' : '/covers/mountains-alpine.jpg');
+
   const nextMeta = {
     ...trip.meta,
-    coverImage: trip.meta?.coverImage || (isEngland ? '/covers/england-hero.jpg' : '/covers/mountains-alpine.jpg'),
-    legs: (trip.meta?.legs || []).map((leg) => ({
-      ...leg,
-      coverImage: leg.coverImage || (isEngland ? ENGLAND_LEG_COVERS[leg.id] : undefined),
-    })),
+    coverImage: tripCover,
+    legs: nextLegs,
   };
 
   const nextDays = (trip.days || []).map((day) => {
-    const geo = isEngland ? ENGLAND_DAY_COORDS[day.id] : null;
-    if (!geo || (Array.isArray(day.coords) && day.coords.length === 2)) return day;
+    const eng = isEngland ? ENGLAND_DAY_VISUALS[day.id] : null;
+    const fallbackCover =
+      day.coverImage || eng?.coverImage || legCoverById.get(day.legId) || tripCover;
+    const hasCoords = Array.isArray(day.coords) && day.coords.length === 2;
     return {
       ...day,
-      coords: geo.coords,
-      mapLabel: day.mapLabel || geo.mapLabel,
+      coverImage: fallbackCover,
+      coords: hasCoords ? day.coords : eng?.coords,
+      mapLabel: day.mapLabel || eng?.mapLabel,
     };
   });
 

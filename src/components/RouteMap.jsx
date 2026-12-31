@@ -18,7 +18,7 @@ function resolveLegColor(legId, legs = []) {
   return LEG_HEX[found?.color] || LEG_HEX.forest;
 }
 
-export function RouteMap({ days = [], legs = [], selectedLeg = 'all', onSelectDay }) {
+export function RouteMap({ days = [], legs = [], selectedLeg = 'all', activeDayId = null, onSelectDay }) {
   const [collapsed, setCollapsed] = useState(false);
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
@@ -93,30 +93,35 @@ export function RouteMap({ days = [], legs = [], selectedLeg = 'all', onSelectDa
 
     // Add numbered markers
     for (const stop of plottedStops) {
+      const isCurrent = activeDayId && stop.day.id === activeDayId;
+      const size = isCurrent ? 34 : 28;
       const icon = L.divIcon({
         className: 'wayfarer-map-pin',
         html: `<div style="
-          width: 28px;
-          height: 28px;
+          width: ${size}px;
+          height: ${size}px;
           border-radius: 9999px;
           background: ${stop.color};
           color: #FFFFFF;
-          border: 2.5px solid #FFFFFF;
-          box-shadow: 0 3px 10px rgba(20,30,25,0.28);
+          border: ${isCurrent ? '3px solid #FBBF24' : '2.5px solid #FFFFFF'};
+          box-shadow: ${isCurrent ? '0 0 0 5px rgba(251,191,36,0.35), 0 4px 14px rgba(20,30,25,0.4)' : '0 3px 10px rgba(20,30,25,0.28)'};
           display: flex;
           align-items: center;
           justify-content: center;
           font-family: 'Plus Jakarta Sans', sans-serif;
-          font-size: 11px;
+          font-size: ${isCurrent ? '12px' : '11px'};
           font-weight: 700;
           cursor: pointer;
         ">${stop.dayNum}</div>`,
-        iconSize: [28, 28],
-        iconAnchor: [14, 14],
-        popupAnchor: [0, -16],
+        iconSize: [size, size],
+        iconAnchor: [size / 2, size / 2],
+        popupAnchor: [0, -(size / 2 + 2)],
       });
 
-      const marker = L.marker([stop.lat, stop.lng], { icon }).addTo(group);
+      const marker = L.marker([stop.lat, stop.lng], {
+        icon,
+        zIndexOffset: isCurrent ? 1000 : 0,
+      }).addTo(group);
       const popupEl = document.createElement('div');
       popupEl.style.fontFamily = "'Plus Jakarta Sans', sans-serif";
       popupEl.style.minWidth = '185px';
@@ -151,7 +156,7 @@ export function RouteMap({ days = [], legs = [], selectedLeg = 'all', onSelectDa
       map.invalidateSize();
     }, 120);
     return () => clearTimeout(resizeTimer);
-  }, [plottedStops, collapsed, onSelectDay]);
+  }, [plottedStops, collapsed, activeDayId, onSelectDay]);
 
   useEffect(() => {
     return () => {

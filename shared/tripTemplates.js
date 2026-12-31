@@ -208,6 +208,7 @@ export function createNewTrip({
   homeCurrency = 'CAD',
   exchangeRate,
   weatherNote = '',
+  coverImage = '/covers/mountains-alpine.jpg',
   template = 'family',
 }) {
   const localMeta = CURRENCIES[localCurrency] || CURRENCIES.GBP;
@@ -287,6 +288,7 @@ export function createNewTrip({
       localCurrency,
       homeCurrency,
       exchangeRate: computedRate,
+      coverImage,
       weatherNote:
         weatherNote.trim() ||
         'Add seasonal weather expectations, laundry plans, and local tips here.',

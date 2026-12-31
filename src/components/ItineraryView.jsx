@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   Dialog,
   DialogBackdrop,
@@ -16,14 +16,19 @@ import {
   ChevronDown,
   ChevronUp,
   CloudRain,
+  Compass,
   ExternalLink,
+  Heart,
+  Landmark,
   MapPin,
   Pencil,
+  Plane,
   Plus,
   Search,
   Sparkles,
   StickyNote,
   Trash2,
+  Trees,
   Utensils,
   X,
 } from 'lucide-react';
@@ -34,11 +39,26 @@ import {
   googleMapsUrl,
   uid,
 } from '../utils/format.js';
+import { inferActivityCategory } from '../utils/covers.js';
+import { RouteMap } from './RouteMap.jsx';
+
+const ACTIVITY_ICONS = {
+  flight: Plane,
+  celebration: Heart,
+  nature: Trees,
+  landmark: Sparkles,
+  culture: Landmark,
+  food: Utensils,
+  stay: BedDouble,
+  transit: Car,
+  explore: Compass,
+};
 
 export function ItineraryView({ trip, currencyMode, onUpdateTrip }) {
   const [selectedLeg, setSelectedLeg] = useState('all');
   const [search, setSearch] = useState('');
   const [expandedBackups, setExpandedBackups] = useState({});
+  const [highlightedDayId, setHighlightedDayId] = useState(null);
 
   // Day edit modal state
   const [editingDay, setEditingDay] = useState(null);
@@ -56,6 +76,12 @@ export function ItineraryView({ trip, currencyMode, onUpdateTrip }) {
     for (const d of trip.dining || []) map.set(d.id, d);
     return map;
   }, [trip.dining]);
+
+  const dayNumberById = useMemo(() => {
+    const map = new Map();
+    (trip.days || []).forEach((d, i) => map.set(d.id, i + 1));
+    return map;
+  }, [trip.days]);
 
   const filteredDays = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -79,6 +105,15 @@ export function ItineraryView({ trip, currencyMode, onUpdateTrip }) {
       return haystack.includes(q);
     });
   }, [trip.days, selectedLeg, search]);
+
+  const handleJumpToDay = useCallback((dayId) => {
+    const el = document.getElementById(`day-card-${dayId}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setHighlightedDayId(dayId);
+      setTimeout(() => setHighlightedDayId((cur) => (cur === dayId ? null : cur)), 2000);
+    }
+  }, []);
 
   function mutateDay(dayId, updater) {
     onUpdateTrip((prev) => ({
@@ -161,16 +196,27 @@ export function ItineraryView({ trip, currencyMode, onUpdateTrip }) {
       ? formatIsoDateShort(editingDay.date)
       : { shortDate: editingDay.shortDate || 'Day', dayOfWeek: editingDay.dayOfWeek || '' };
 
+    const lat = Number(editingDay.latText);
+    const lng = Number(editingDay.lngText);
+    const hasCoords =
+      editingDay.latText !== '' &&
+      editingDay.lngText !== '' &&
+      Number.isFinite(lat) &&
+      Number.isFinite(lng);
+
     const cleanedDay = {
       ...editingDay,
       shortDate: editingDay.date ? shortDate : editingDay.shortDate || 'TBD',
       dayOfWeek: editingDay.date ? dayOfWeek : editingDay.dayOfWeek || '',
+      coords: hasCoords ? [lat, lng] : undefined,
       notes: (editingDay.notesText || '')
         .split('\n')
         .map((s) => s.trim())
         .filter(Boolean),
     };
     delete cleanedDay.notesText;
+    delete cleanedDay.latText;
+    delete cleanedDay.lngText;
 
     if (isNewDay) {
       onUpdateTrip((prev) => ({
@@ -257,6 +303,8 @@ export function ItineraryView({ trip, currencyMode, onUpdateTrip }) {
       activities: [],
       notes: [],
       notesText: '',
+      latText: '',
+      lngText: '',
       bonusOptions: [],
       pinnedMealIds: [],
     });
@@ -264,26 +312,51 @@ export function ItineraryView({ trip, currencyMode, onUpdateTrip }) {
 
   return (
     <div className="space-y-6">
-      {/* Leg Summary Strip */}
+      {/* Visual Photo Leg Cards */}
       {legs.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 no-print">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 no-print">
+          {/* All Days Photographic Card */}
           <button
             type="button"
             onClick={() => setSelectedLeg('all')}
-            className={`rounded-xl border p-3.5 text-left transition cursor-pointer ${
+            className={`group relative h-32 rounded-2xl overflow-hidden text-left transition cursor-pointer ${
               selectedLeg === 'all'
-                ? 'border-[#1E4D3B] bg-[#1E4D3B] text-white shadow-sm'
-                : 'border-[#E7E2D8] bg-white hover:border-[#C8C1B2]'
+                ? 'ring-2 ring-[#1E4D3B] ring-offset-2 ring-offset-[#F9F7F2] shadow-md'
+                : 'border border-[#E5DFD3] hover:shadow-md'
             }`}
           >
-            <div className={`text-[11px] font-semibold uppercase tracking-wider ${selectedLeg === 'all' ? 'text-emerald-100' : 'text-[#5C6660]'}`}>
-              Full Schedule
-            </div>
-            <div className="mt-0.5 font-display text-base font-semibold">
-              All {trip.days.length} Days
-            </div>
-            <div className={`mt-0.5 text-xs truncate ${selectedLeg === 'all' ? 'text-emerald-100/90' : 'text-[#5C6660]'}`}>
-              {trip.meta.dateRange}
+            {trip.meta.coverImage && (
+              <img
+                src={trip.meta.coverImage}
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+            )}
+            <div
+              className={`absolute inset-0 transition ${
+                selectedLeg === 'all'
+                  ? 'bg-gradient-to-t from-[#0F2A20]/95 via-[#1E4D3B]/65 to-[#1E4D3B]/35'
+                  : 'bg-gradient-to-t from-black/85 via-black/45 to-black/20'
+              }`}
+            />
+            <div className="relative z-10 flex h-full flex-col justify-between p-4 text-white">
+              <div className="flex items-center justify-between">
+                <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider backdrop-blur-sm">
+                  Full Journey
+                </span>
+                <span className="rounded-full bg-black/35 px-2 py-0.5 text-[11px] font-bold">
+                  {trip.days.length}d
+                </span>
+              </div>
+              <div>
+                <div className="font-display text-lg font-bold leading-tight">
+                  All {trip.days.length} Days
+                </div>
+                <div className="mt-0.5 text-[11px] text-white/85 truncate">
+                  {trip.meta.dateRange}
+                </div>
+              </div>
             </div>
           </button>
 
@@ -291,33 +364,65 @@ export function ItineraryView({ trip, currencyMode, onUpdateTrip }) {
             const style = getLegStyle(leg.id, legs);
             const isSelected = selectedLeg === leg.id;
             const count = trip.days.filter((d) => d.legId === leg.id).length;
+
             return (
               <button
                 key={leg.id}
                 type="button"
                 onClick={() => setSelectedLeg(isSelected ? 'all' : leg.id)}
-                className={`rounded-xl border p-3.5 text-left transition cursor-pointer ${
+                className={`group relative h-32 rounded-2xl overflow-hidden text-left transition cursor-pointer ${
                   isSelected
-                    ? 'border-[#1E4D3B] bg-[#F4F8F6] ring-1 ring-[#1E4D3B]/25'
-                    : 'border-[#E7E2D8] bg-white hover:border-[#C8C1B2]'
+                    ? 'ring-2 ring-[#1E4D3B] ring-offset-2 ring-offset-[#F9F7F2] shadow-md'
+                    : 'border border-[#E5DFD3] hover:shadow-md'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#5C6660]">
-                    <span className={`h-2 w-2 rounded-full ${style.dot}`} />
-                    {leg.dates || `${count} days`}
-                  </span>
-                  <span className="text-[11px] font-medium text-[#5C6660]">{count}d</span>
+                {leg.coverImage ? (
+                  <img
+                    src={leg.coverImage}
+                    alt=""
+                    aria-hidden="true"
+                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                ) : (
+                  <div className="absolute inset-0 bg-gradient-to-br from-[#2C4A63] to-[#143629]" />
+                )}
+                <div
+                  className={`absolute inset-0 transition ${
+                    isSelected
+                      ? 'bg-gradient-to-t from-[#0F2A20]/95 via-[#143629]/55 to-black/20'
+                      : 'bg-gradient-to-t from-black/85 via-black/40 to-black/15'
+                  }`}
+                />
+                <div className="relative z-10 flex h-full flex-col justify-between p-4 text-white">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-black/35 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider backdrop-blur-sm">
+                      <span className={`h-2 w-2 rounded-full ${style.dot} ring-1 ring-white/70`} />
+                      {leg.dates || `${count} days`}
+                    </span>
+                    <span className="rounded-full bg-black/35 px-2 py-0.5 text-[11px] font-bold">
+                      {count}d
+                    </span>
+                  </div>
+                  <div>
+                    <div className="font-display text-base font-bold leading-tight truncate">
+                      {leg.title}
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-white/85 truncate">{leg.subtitle}</div>
+                  </div>
                 </div>
-                <div className="mt-0.5 font-display text-base font-semibold text-[#1C2420] truncate">
-                  {leg.title}
-                </div>
-                <div className="mt-0.5 text-xs text-[#5C6660] truncate">{leg.subtitle}</div>
               </button>
             );
           })}
         </div>
       )}
+
+      {/* Interactive Journey Map */}
+      <RouteMap
+        days={trip.days}
+        legs={legs}
+        selectedLeg={selectedLeg}
+        onSelectDay={handleJumpToDay}
+      />
 
       {/* Search & Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 no-print">
@@ -340,8 +445,8 @@ export function ItineraryView({ trip, currencyMode, onUpdateTrip }) {
         </button>
       </div>
 
-      {/* Day Cards */}
-      <div className="space-y-4">
+      {/* Visual Vertical Timeline + Day Cards */}
+      <div className="relative space-y-5">
         {filteredDays.length === 0 && (
           <div className="rounded-2xl border border-dashed border-[#D5CEC0] bg-white/70 p-10 text-center">
             <p className="font-display text-lg text-[#1C2420]">No days match that filter.</p>
@@ -350,344 +455,396 @@ export function ItineraryView({ trip, currencyMode, onUpdateTrip }) {
         )}
 
         {filteredDays.map((day, idx) => {
+          const dayNum = dayNumberById.get(day.id) || idx + 1;
           const legStyle = getLegStyle(day.legId, legs);
+          const legObj = legs.find((l) => l.id === day.legId);
           const backupCount = (day.bonusOptions || []).length;
           const isBackupsOpen = !!expandedBackups[day.id];
+          const isHighlighted = highlightedDayId === day.id;
           const pinnedMeals = (day.pinnedMealIds || [])
             .map((id) => diningById.get(id))
             .filter(Boolean);
 
           return (
-            <article
+            <div
               key={day.id}
-              className={`rounded-2xl border border-[#E7E2D8] border-l-4 ${legStyle.accentBorder} bg-white shadow-[0_2px_10px_rgba(28,36,32,0.03)] overflow-hidden`}
+              id={`day-card-${day.id}`}
+              className="relative flex gap-3 sm:gap-5 scroll-mt-24"
             >
-              {/* Card Header */}
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#F0ECE3] bg-[#FCFBF8] px-5 py-4">
-                <div className="flex items-start gap-3.5 min-w-0 flex-1">
-                  <div className="flex flex-col items-center justify-center rounded-xl border border-[#E5DFD3] bg-white px-3 py-1.5 text-center shrink-0 min-w-[4.5rem]">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#B85233]">
-                      {day.dayOfWeek || `Day ${idx + 1}`}
-                    </span>
-                    <span className="font-display text-base font-bold text-[#1C2420] leading-tight">
-                      {day.shortDate}
-                    </span>
-                  </div>
+              {/* Left Journey Timeline Rail (desktop/tablet) */}
+              <div className="hidden sm:flex flex-col items-center shrink-0 pt-4">
+                <div
+                  className={`flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold text-white shadow-sm ring-4 ring-[#F9F7F2] ${legStyle.dot}`}
+                >
+                  {dayNum}
+                </div>
+                {idx < filteredDays.length - 1 && (
+                  <div className="mt-1 w-0.5 flex-1 bg-gradient-to-b from-[#D5CEC0] to-[#E9E4DA]" />
+                )}
+              </div>
 
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${legStyle.badge}`}>
-                        {day.base || legStyle.shortLabel}
+              {/* Day Card */}
+              <article
+                className={`flex-1 min-w-0 rounded-2xl border bg-white shadow-[0_2px_12px_rgba(28,36,32,0.04)] overflow-hidden transition-all duration-300 ${
+                  isHighlighted
+                    ? 'border-[#1E4D3B] ring-2 ring-[#1E4D3B]/35 shadow-lg'
+                    : `border-[#E7E2D8] border-l-4 ${legStyle.accentBorder}`
+                }`}
+              >
+                {/* Card Header with subtle leg photo accent on right */}
+                <div className="relative flex flex-wrap items-start justify-between gap-3 border-b border-[#F0ECE3] bg-[#FCFBF8] px-5 py-4 overflow-hidden">
+                  {legObj?.coverImage && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none hidden md:block absolute right-0 top-0 bottom-0 w-44 opacity-20"
+                      style={{
+                        backgroundImage: `linear-gradient(to right, #FCFBF8 10%, transparent 100%), url(${legObj.coverImage})`,
+                        backgroundSize: 'cover',
+                        backgroundPosition: 'center',
+                      }}
+                    />
+                  )}
+
+                  <div className="relative z-10 flex items-start gap-3.5 min-w-0 flex-1">
+                    <div className="flex flex-col items-center justify-center rounded-xl border border-[#E5DFD3] bg-white px-3 py-1.5 text-center shrink-0 min-w-[4.75rem] shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#B85233]">
+                        {day.dayOfWeek || `Day ${dayNum}`}
                       </span>
-                      {day.accommodation && (
-                        <span className="inline-flex items-center gap-1 text-xs text-[#5C6660]">
-                          <BedDouble className="h-3.5 w-3.5 text-[#7A827D]" />
-                          {day.accommodation}
-                        </span>
-                      )}
+                      <span className="font-display text-base font-bold text-[#1C2420] leading-tight">
+                        {day.shortDate}
+                      </span>
                     </div>
-                    <h3 className="mt-1 font-display text-lg font-semibold text-[#1C2420] leading-snug">
-                      {day.title || `Day ${idx + 1}`}
-                    </h3>
-                    {(day.transportMode || day.travelTimes) && (
-                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#5C6660]">
-                        {day.transportMode && (
-                          <span className="inline-flex items-center gap-1 font-medium text-[#2C4A63]">
-                            <Car className="h-3.5 w-3.5" />
-                            {day.transportMode}
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${legStyle.badge}`}>
+                          <span className={`h-1.5 w-1.5 rounded-full ${legStyle.dot}`} />
+                          {day.base || legStyle.shortLabel}
+                        </span>
+                        {day.accommodation && (
+                          <span className="inline-flex items-center gap-1 text-xs text-[#5C6660]">
+                            <BedDouble className="h-3.5 w-3.5 text-[#7A827D]" />
+                            {day.accommodation}
                           </span>
                         )}
-                        {day.travelTimes && <span>{day.travelTimes}</span>}
+                      </div>
+                      <h3 className="mt-1 font-display text-lg font-semibold text-[#1C2420] leading-snug">
+                        {day.title || `Day ${dayNum}`}
+                      </h3>
+                      {(day.transportMode || day.travelTimes) && (
+                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#5C6660]">
+                          {day.transportMode && (
+                            <span className="inline-flex items-center gap-1 font-medium text-[#2C4A63]">
+                              <Car className="h-3.5 w-3.5" />
+                              {day.transportMode}
+                            </span>
+                          )}
+                          {day.travelTimes && <span>{day.travelTimes}</span>}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="relative z-10 flex items-center gap-1.5 no-print">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setActivityModal({
+                          dayId: day.id,
+                          isNew: true,
+                          activity: { id: '', time: '', title: '', details: '' },
+                        })
+                      }
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#DCD6C8] bg-white/95 px-2.5 py-1.5 text-xs font-semibold text-[#1E4D3B] hover:bg-[#F4F8F6] cursor-pointer"
+                    >
+                      <Plus className="h-3.5 w-3.5" /> Activity
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsNewDay(false);
+                        setEditingDay({
+                          ...day,
+                          notesText: (day.notes || []).join('\n'),
+                          latText: day.coords?.[0] ?? '',
+                          lngText: day.coords?.[1] ?? '',
+                        });
+                      }}
+                      title="Edit day details"
+                      className="rounded-lg border border-[#DCD6C8] bg-white/95 p-1.5 text-[#5C6660] hover:text-[#1C2420] hover:bg-[#F4F0E8] cursor-pointer"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Card Body */}
+                <div className="px-5 py-4 space-y-4">
+                  {/* Visual Activity Cards */}
+                  {(day.activities || []).length > 0 ? (
+                    <div className="space-y-2.5">
+                      {day.activities.map((act, actIdx) => {
+                        const cat = inferActivityCategory(act.title, act.details);
+                        const ActIcon = ACTIVITY_ICONS[cat.key] || Compass;
+
+                        return (
+                          <div
+                            key={act.id}
+                            className="group flex items-start justify-between gap-3 rounded-xl border border-[#EFECE4] bg-[#FDFCFA] p-3 hover:border-[#DCD6C8] hover:bg-white transition"
+                          >
+                            <div className="flex items-start gap-3 min-w-0">
+                              <div
+                                className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${cat.bg} ${cat.text} ${cat.border}`}
+                                title={cat.label}
+                              >
+                                <ActIcon className="h-4 w-4" />
+                              </div>
+
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="rounded-md bg-[#EFECE4] px-2 py-0.5 text-[11px] font-bold text-[#3C4640]">
+                                    {act.time || 'Flexible'}
+                                  </span>
+                                  <span className="text-sm font-semibold text-[#1C2420]">
+                                    {act.title}
+                                  </span>
+                                  {act.isBackupSwapped && (
+                                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-900">
+                                      Swapped from Backup
+                                    </span>
+                                  )}
+                                </div>
+                                {act.details && (
+                                  <p className="mt-1 text-xs text-[#5C6660] leading-relaxed">
+                                    {act.details}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-1 shrink-0 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition no-print">
+                              <a
+                                href={googleMapsUrl(act.title, day.base || trip.meta.locations)}
+                                target="_blank"
+                                rel="noreferrer"
+                                title="Open in Google Maps"
+                                className="rounded p-1 text-[#5C6660] hover:bg-[#EFECE4] hover:text-[#1E4D3B]"
+                              >
+                                <MapPin className="h-3.5 w-3.5" />
+                              </a>
+                              <button
+                                type="button"
+                                onClick={() => handleMoveActivity(day.id, actIdx, -1)}
+                                disabled={actIdx === 0}
+                                title="Move up"
+                                className="rounded p-1 text-[#5C6660] hover:bg-[#EFECE4] disabled:opacity-30 cursor-pointer"
+                              >
+                                <ArrowUp className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleMoveActivity(day.id, actIdx, 1)}
+                                disabled={actIdx === day.activities.length - 1}
+                                title="Move down"
+                                className="rounded p-1 text-[#5C6660] hover:bg-[#EFECE4] disabled:opacity-30 cursor-pointer"
+                              >
+                                <ArrowDown className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDemoteActivityToBackup(day.id, act)}
+                                title="Move to rain backups"
+                                className="rounded p-1 text-[#5C6660] hover:bg-amber-50 hover:text-amber-800 cursor-pointer"
+                              >
+                                <CloudRain className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setActivityModal({ dayId: day.id, isNew: false, activity: { ...act } })
+                                }
+                                title="Edit activity"
+                                className="rounded p-1 text-[#5C6660] hover:bg-[#EFECE4] hover:text-[#1C2420] cursor-pointer"
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteActivity(day.id, act.id)}
+                                title="Delete activity"
+                                className="rounded p-1 text-[#5C6660] hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-xs italic text-[#7A827D]">
+                      No planned activities yet — click "+ Activity" to build this day.
+                    </p>
+                  )}
+
+                  {/* Pinned Meals from Dining Guide */}
+                  {pinnedMeals.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-[#5C6660]">
+                        <Utensils className="h-3 w-3 text-[#B85233]" /> Pinned Meals:
+                      </span>
+                      {pinnedMeals.map((meal) => (
+                        <span
+                          key={meal.id}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-[#E7D8CC] bg-[#FDF6F2] px-2.5 py-1 text-xs font-medium text-[#7C341D]"
+                        >
+                          <a
+                            href={googleMapsUrl(meal.name, meal.area)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-[#7C341D] hover:underline inline-flex items-center gap-1 font-semibold"
+                          >
+                            {meal.name}
+                            <ExternalLink className="h-3 w-3 opacity-70" />
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => handleUnpinMeal(day.id, meal.id)}
+                            aria-label={`Unpin ${meal.name}`}
+                            className="ml-0.5 rounded-full p-0.5 hover:bg-[#B85233]/15 cursor-pointer no-print"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Logistics & Family Notes */}
+                  {(day.notes || []).length > 0 && (
+                    <div className="rounded-xl bg-[#F6F3EC] px-3.5 py-2.5">
+                      <div className="flex items-start gap-2">
+                        <StickyNote className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8A6D3B]" />
+                        <ul className="space-y-1 text-xs text-[#454E49]">
+                          {day.notes.map((note, nIdx) => (
+                            <li key={nIdx}>• {note}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Bonus & Rain-Backup Options Section */}
+                  <div className="border-t border-[#F0ECE3] pt-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedBackups((prev) => ({ ...prev, [day.id]: !prev[day.id] }))
+                        }
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E4D3B] hover:underline cursor-pointer"
+                      >
+                        <Sparkles className="h-3.5 w-3.5 text-[#B85233]" />
+                        Bonus &amp; Rain-Backup Options ({backupCount})
+                        {isBackupsOpen ? (
+                          <ChevronUp className="h-3.5 w-3.5" />
+                        ) : (
+                          <ChevronDown className="h-3.5 w-3.5" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBackupModal({
+                            dayId: day.id,
+                            option: {
+                              title: '',
+                              baseArea: day.base || '',
+                              travelTime: '',
+                              costMin: 0,
+                              costMax: 0,
+                              whyItWorks: '',
+                            },
+                          })
+                        }
+                        className="text-[11px] font-semibold text-[#5C6660] hover:text-[#1E4D3B] cursor-pointer no-print"
+                      >
+                        + Add Backup
+                      </button>
+                    </div>
+
+                    {isBackupsOpen && (
+                      <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                        {backupCount === 0 && (
+                          <p className="text-xs italic text-[#7A827D]">
+                            No backup options saved for this day yet.
+                          </p>
+                        )}
+                        {(day.bonusOptions || []).map((opt) => (
+                          <div
+                            key={opt.id}
+                            className="flex flex-col justify-between gap-2 rounded-xl border border-[#E7E2D8] bg-[#FAF8F4] p-3"
+                          >
+                            <div>
+                              <div className="flex items-start justify-between gap-2">
+                                <span className="text-xs font-semibold text-[#1C2420]">
+                                  {opt.title}
+                                </span>
+                                <span className="shrink-0 rounded-md bg-white border border-[#E5DFD3] px-2 py-0.5 text-[11px] font-semibold text-[#1E4D3B]">
+                                  {opt.costMin || opt.costMax
+                                    ? formatRange(opt.costMin, opt.costMax, currencyMode, trip.meta)
+                                    : opt.costDisplay || 'Free'}
+                                </span>
+                              </div>
+                              {opt.travelTime && (
+                                <div className="mt-1 text-[11px] text-[#5C6660]">{opt.travelTime}</div>
+                              )}
+                              {opt.whyItWorks && (
+                                <p className="mt-1 text-[11px] text-[#454E49] leading-relaxed">
+                                  {opt.whyItWorks}
+                                </p>
+                              )}
+                            </div>
+                            <div className="flex items-center justify-between pt-1 border-t border-[#EAE5DA] no-print">
+                              <a
+                                href={googleMapsUrl(opt.title, opt.baseArea || day.base)}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 text-[11px] font-medium text-[#5C6660] hover:text-[#1E4D3B]"
+                              >
+                                <MapPin className="h-3 w-3" /> Maps
+                              </a>
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    mutateDay(day.id, (d) => ({
+                                      ...d,
+                                      bonusOptions: d.bonusOptions.filter((b) => b.id !== opt.id),
+                                    }))
+                                  }
+                                  className="rounded p-1 text-[#7A827D] hover:text-red-600 cursor-pointer"
+                                  title="Remove backup"
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handlePromoteBackup(day.id, opt)}
+                                  className="inline-flex items-center gap-1 rounded-lg bg-[#1E4D3B] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#143629] cursor-pointer"
+                                >
+                                  <ArrowUpRight className="h-3 w-3" /> Promote to Plan
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
                       </div>
                     )}
                   </div>
                 </div>
-
-                <div className="flex items-center gap-1.5 no-print">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setActivityModal({
-                        dayId: day.id,
-                        isNew: true,
-                        activity: { id: '', time: '', title: '', details: '' },
-                      })
-                    }
-                    className="inline-flex items-center gap-1 rounded-lg border border-[#DCD6C8] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#1E4D3B] hover:bg-[#F4F8F6] cursor-pointer"
-                  >
-                    <Plus className="h-3.5 w-3.5" /> Activity
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsNewDay(false);
-                      setEditingDay({
-                        ...day,
-                        notesText: (day.notes || []).join('\n'),
-                      });
-                    }}
-                    title="Edit day details"
-                    className="rounded-lg border border-[#DCD6C8] bg-white p-1.5 text-[#5C6660] hover:text-[#1C2420] hover:bg-[#F4F0E8] cursor-pointer"
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Card Body */}
-              <div className="px-5 py-4 space-y-4">
-                {/* Activities Timeline */}
-                {(day.activities || []).length > 0 ? (
-                  <div className="space-y-2.5">
-                    {day.activities.map((act, actIdx) => (
-                      <div
-                        key={act.id}
-                        className="group flex items-start justify-between gap-3 rounded-xl border border-[#EFECE4] bg-[#FDFCFA] p-3 hover:border-[#DCD6C8] transition"
-                      >
-                        <div className="flex items-start gap-3 min-w-0">
-                          <span className="mt-0.5 shrink-0 rounded-md bg-[#EFECE4] px-2 py-0.5 text-[11px] font-semibold text-[#3C4640] min-w-[4.5rem] text-center">
-                            {act.time || 'Flexible'}
-                          </span>
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-sm font-semibold text-[#1C2420]">
-                                {act.title}
-                              </span>
-                              {act.isBackupSwapped && (
-                                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-900">
-                                  Swapped from Backup
-                                </span>
-                              )}
-                            </div>
-                            {act.details && (
-                              <p className="mt-0.5 text-xs text-[#5C6660] leading-relaxed">
-                                {act.details}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-1 shrink-0 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition no-print">
-                          <a
-                            href={googleMapsUrl(act.title, day.base || trip.meta.locations)}
-                            target="_blank"
-                            rel="noreferrer"
-                            title="Open in Google Maps"
-                            className="rounded p-1 text-[#5C6660] hover:bg-[#EFECE4] hover:text-[#1E4D3B]"
-                          >
-                            <MapPin className="h-3.5 w-3.5" />
-                          </a>
-                          <button
-                            type="button"
-                            onClick={() => handleMoveActivity(day.id, actIdx, -1)}
-                            disabled={actIdx === 0}
-                            title="Move up"
-                            className="rounded p-1 text-[#5C6660] hover:bg-[#EFECE4] disabled:opacity-30 cursor-pointer"
-                          >
-                            <ArrowUp className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleMoveActivity(day.id, actIdx, 1)}
-                            disabled={actIdx === day.activities.length - 1}
-                            title="Move down"
-                            className="rounded p-1 text-[#5C6660] hover:bg-[#EFECE4] disabled:opacity-30 cursor-pointer"
-                          >
-                            <ArrowDown className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDemoteActivityToBackup(day.id, act)}
-                            title="Move to rain backups"
-                            className="rounded p-1 text-[#5C6660] hover:bg-amber-50 hover:text-amber-800 cursor-pointer"
-                          >
-                            <CloudRain className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setActivityModal({ dayId: day.id, isNew: false, activity: { ...act } })
-                            }
-                            title="Edit activity"
-                            className="rounded p-1 text-[#5C6660] hover:bg-[#EFECE4] hover:text-[#1C2420] cursor-pointer"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteActivity(day.id, act.id)}
-                            title="Delete activity"
-                            className="rounded p-1 text-[#5C6660] hover:bg-red-50 hover:text-red-600 cursor-pointer"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-xs italic text-[#7A827D]">
-                    No planned activities yet — click "+ Activity" to build this day.
-                  </p>
-                )}
-
-                {/* Pinned Meals from Dining Guide */}
-                {pinnedMeals.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-[#5C6660]">
-                      <Utensils className="h-3 w-3 text-[#B85233]" /> Pinned Meals:
-                    </span>
-                    {pinnedMeals.map((meal) => (
-                      <span
-                        key={meal.id}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-[#E7D8CC] bg-[#FDF6F2] px-2.5 py-1 text-xs font-medium text-[#7C341D]"
-                      >
-                        <a
-                          href={googleMapsUrl(meal.name, meal.area)}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="hover:underline inline-flex items-center gap-1"
-                        >
-                          {meal.name}
-                          <ExternalLink className="h-3 w-3 opacity-60" />
-                        </a>
-                        <button
-                          type="button"
-                          onClick={() => handleUnpinMeal(day.id, meal.id)}
-                          aria-label={`Unpin ${meal.name}`}
-                          className="ml-0.5 rounded-full p-0.5 hover:bg-[#B85233]/15 cursor-pointer no-print"
-                        >
-                          <X className="h-3 w-3" />
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                )}
-
-                {/* Logistics & Family Notes */}
-                {(day.notes || []).length > 0 && (
-                  <div className="rounded-xl bg-[#F6F3EC] px-3.5 py-2.5">
-                    <div className="flex items-start gap-2">
-                      <StickyNote className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8A6D3B]" />
-                      <ul className="space-y-1 text-xs text-[#454E49]">
-                        {day.notes.map((note, nIdx) => (
-                          <li key={nIdx}>• {note}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-                )}
-
-                {/* Bonus & Rain-Backup Options Section */}
-                <div className="border-t border-[#F0ECE3] pt-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setExpandedBackups((prev) => ({ ...prev, [day.id]: !prev[day.id] }))
-                      }
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E4D3B] hover:underline cursor-pointer"
-                    >
-                      <Sparkles className="h-3.5 w-3.5 text-[#B85233]" />
-                      Bonus & Rain-Backup Options ({backupCount})
-                      {isBackupsOpen ? (
-                        <ChevronUp className="h-3.5 w-3.5" />
-                      ) : (
-                        <ChevronDown className="h-3.5 w-3.5" />
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setBackupModal({
-                          dayId: day.id,
-                          option: {
-                            title: '',
-                            baseArea: day.base || '',
-                            travelTime: '',
-                            costMin: 0,
-                            costMax: 0,
-                            whyItWorks: '',
-                          },
-                        })
-                      }
-                      className="text-[11px] font-semibold text-[#5C6660] hover:text-[#1E4D3B] cursor-pointer no-print"
-                    >
-                      + Add Backup
-                    </button>
-                  </div>
-
-                  {isBackupsOpen && (
-                    <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                      {backupCount === 0 && (
-                        <p className="text-xs italic text-[#7A827D]">
-                          No backup options saved for this day yet.
-                        </p>
-                      )}
-                      {(day.bonusOptions || []).map((opt) => (
-                        <div
-                          key={opt.id}
-                          className="flex flex-col justify-between gap-2 rounded-xl border border-[#E7E2D8] bg-[#FAF8F4] p-3"
-                        >
-                          <div>
-                            <div className="flex items-start justify-between gap-2">
-                              <span className="text-xs font-semibold text-[#1C2420]">
-                                {opt.title}
-                              </span>
-                              <span className="shrink-0 rounded-md bg-white border border-[#E5DFD3] px-2 py-0.5 text-[11px] font-semibold text-[#1E4D3B]">
-                                {opt.costMin || opt.costMax
-                                  ? formatRange(opt.costMin, opt.costMax, currencyMode, trip.meta)
-                                  : opt.costDisplay || 'Free'}
-                              </span>
-                            </div>
-                            {opt.travelTime && (
-                              <div className="mt-1 text-[11px] text-[#5C6660]">{opt.travelTime}</div>
-                            )}
-                            {opt.whyItWorks && (
-                              <p className="mt-1 text-[11px] text-[#454E49] leading-relaxed">
-                                {opt.whyItWorks}
-                              </p>
-                            )}
-                          </div>
-                          <div className="flex items-center justify-between pt-1 border-t border-[#EAE5DA] no-print">
-                            <a
-                              href={googleMapsUrl(opt.title, opt.baseArea || day.base)}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1 text-[11px] font-medium text-[#5C6660] hover:text-[#1E4D3B]"
-                            >
-                              <MapPin className="h-3 w-3" /> Maps
-                            </a>
-                            <div className="flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  mutateDay(day.id, (d) => ({
-                                    ...d,
-                                    bonusOptions: d.bonusOptions.filter((b) => b.id !== opt.id),
-                                  }))
-                                }
-                                className="rounded p-1 text-[#7A827D] hover:text-red-600 cursor-pointer"
-                                title="Remove backup"
-                              >
-                                <Trash2 className="h-3 w-3" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handlePromoteBackup(day.id, opt)}
-                                className="inline-flex items-center gap-1 rounded-lg bg-[#1E4D3B] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#143629] cursor-pointer"
-                              >
-                                <ArrowUpRight className="h-3 w-3" /> Promote to Plan
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </article>
+              </article>
+            </div>
           );
         })}
       </div>
@@ -706,7 +863,7 @@ export function ItineraryView({ trip, currencyMode, onUpdateTrip }) {
                   <X className="h-5 w-5" />
                 </DialogClose>
               </div>
-              <div className="p-6 space-y-3.5">
+              <div className="p-6 space-y-3.5 max-h-[75vh] overflow-y-auto">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-[#5C6660] mb-1">Date</label>
@@ -782,9 +939,37 @@ export function ItineraryView({ trip, currencyMode, onUpdateTrip }) {
                     />
                   </div>
                 </div>
+                <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#EAE5DA] bg-[#FAF8F4] p-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#5C6660] mb-1">
+                      Map Latitude (optional)
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      value={editingDay.latText}
+                      onChange={(e) => setEditingDay({ ...editingDay, latText: e.target.value })}
+                      placeholder="e.g., 51.5033"
+                      className="w-full rounded-lg border border-[#DCD6C8] px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#5C6660] mb-1">
+                      Map Longitude (optional)
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      value={editingDay.lngText}
+                      onChange={(e) => setEditingDay({ ...editingDay, lngText: e.target.value })}
+                      placeholder="e.g., -0.1195"
+                      className="w-full rounded-lg border border-[#DCD6C8] px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                </div>
                 <div>
                   <label className="block text-xs font-semibold text-[#5C6660] mb-1">
-                    Notes & Logistics (one per line)
+                    Notes &amp; Logistics (one per line)
                   </label>
                   <textarea
                     rows={3}
@@ -880,7 +1065,7 @@ export function ItineraryView({ trip, currencyMode, onUpdateTrip }) {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[#5C6660] mb-1">
-                    Details / Stroller & Nap Notes
+                    Details / Stroller &amp; Nap Notes
                   </label>
                   <textarea
                     rows={3}

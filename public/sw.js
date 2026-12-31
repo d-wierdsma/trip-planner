@@ -1,5 +1,14 @@
-const CACHE_NAME = 'wayfarer-offline-v1';
-const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg'];
+const CACHE_NAME = 'wayfarer-offline-v2';
+const APP_SHELL = [
+  '/',
+  '/index.html',
+  '/manifest.webmanifest',
+  '/icon.svg',
+  '/covers/england-hero.jpg',
+  '/covers/st-albans.jpg',
+  '/covers/countryside-wedding.jpg',
+  '/covers/london-southbank.jpg',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

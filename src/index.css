@@ -134,8 +134,15 @@
   color: #1E4D3B;
 }
 
+[data-slot="progress"] {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
 [data-slot="progress-track"] {
   width: 100%;
+  min-width: 0;
   height: 0.5rem;
   border-radius: 9999px;
   background: #EAE5DA;
@@ -191,6 +198,34 @@
   justify-content: space-between;
   gap: 0.75rem;
   font-size: 0.875rem;
+}
+
+/* Leaflet editorial polish */
+.leaflet-container {
+  font-family: var(--font-sans);
+  background: #EFECE4;
+}
+
+.leaflet-tile-pane {
+  filter: saturate(0.78) contrast(0.96) sepia(0.08);
+}
+
+.leaflet-popup-content-wrapper {
+  background: #FFFFFF !important;
+  color: #1C2420 !important;
+  opacity: 1 !important;
+  border-radius: 0.875rem !important;
+  box-shadow: 0 12px 32px rgba(20, 30, 25, 0.22) !important;
+  border: 1px solid #E5DFD3;
+}
+
+.leaflet-popup-tip {
+  background: #FFFFFF !important;
+}
+
+.wayfarer-map-pin {
+  background: transparent !important;
+  border: none !important;
 }
 
 @media print {

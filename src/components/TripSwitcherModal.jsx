@@ -13,6 +13,7 @@ import {
   Check,
   Copy,
   Globe2,
+  Image as ImageIcon,
   MapPin,
   Plus,
   Settings2,
@@ -21,6 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import { CURRENCIES, LEG_PALETTE, formatDateRangeLabel, uid } from '../utils/format.js';
+import { COVER_PRESETS, enrichTripVisuals, getTripCountdown } from '../utils/covers.js';
 import { createNewTrip } from '../../shared/tripTemplates.js';
 
 function getPackingStats(trip) {
@@ -35,6 +37,57 @@ function getPackingStats(trip) {
     }
   }
   return { total, packed, pct: total ? Math.round((packed / total) * 100) : 0 };
+}
+
+function CoverPicker({ value, onChange }) {
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5C6660]">
+          <ImageIcon className="h-3.5 w-3.5 text-[#1E4D3B]" /> Cover Artwork
+        </label>
+      </div>
+      <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+        {COVER_PRESETS.map((preset) => {
+          const active = value === preset.url;
+          return (
+            <button
+              key={preset.id}
+              type="button"
+              onClick={() => onChange(preset.url)}
+              className={`group relative h-14 rounded-lg overflow-hidden border transition cursor-pointer ${
+                active
+                  ? 'border-[#1E4D3B] ring-2 ring-[#1E4D3B] ring-offset-1'
+                  : 'border-[#DCD6C8] hover:border-[#8E9590]'
+              }`}
+              title={preset.label}
+            >
+              <img
+                src={preset.url}
+                alt={preset.label}
+                className="h-full w-full object-cover group-hover:scale-105 transition"
+              />
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-1 py-0.5 text-[9px] font-semibold text-white truncate">
+                {preset.label}
+              </div>
+              {active && (
+                <span className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#1E4D3B] text-white shadow">
+                  <Check className="h-2.5 w-2.5 stroke-[3]" />
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      <input
+        type="text"
+        value={value || ''}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="Or paste any image URL (/covers/... or https://...)"
+        className="w-full rounded-lg border border-[#DCD6C8] bg-white px-3 py-1.5 text-xs"
+      />
+    </div>
+  );
 }
 
 export function TripSwitcherModal({
@@ -61,9 +114,10 @@ export function TripSwitcherModal({
   const [newLocalCurrency, setNewLocalCurrency] = useState('EUR');
   const [newHomeCurrency, setNewHomeCurrency] = useState('CAD');
   const [newRate, setNewRate] = useState('1.55');
+  const [newCover, setNewCover] = useState('/covers/mountains-alpine.jpg');
   const [newTemplate, setNewTemplate] = useState('family');
 
-  // Edit settings form state (initialized from activeTrip so opening directly in settings mode works)
+  // Edit settings form state
   const [editMeta, setEditMeta] = useState(() =>
     activeTrip?.meta
       ? {
@@ -105,6 +159,7 @@ export function TripSwitcherModal({
         localCurrency: newLocalCurrency,
         homeCurrency: newHomeCurrency,
         exchangeRate: Number(newRate) || 1,
+        coverImage: newCover,
         template: newTemplate,
       });
       onCreateTrip(trip);
@@ -146,7 +201,7 @@ export function TripSwitcherModal({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogBackdrop />
-      <DialogContent className="w-[min(94vw,44rem)] p-0 overflow-hidden">
+      <DialogContent className="w-[min(94vw,46rem)] p-0 overflow-hidden">
         <div className="flex items-center justify-between border-b border-[#EAE5DA] bg-[#FAF8F4] px-6 py-4">
           <div>
             <DialogTitle className="font-display text-xl font-semibold text-[#1C2420]">
@@ -156,8 +211,8 @@ export function TripSwitcherModal({
             </DialogTitle>
             <DialogDescription className="text-xs text-[#5C6660] mt-0.5">
               {activeView === 'list' && 'Switch between trips, duplicate a template, or start a new adventure.'}
-              {activeView === 'create' && 'Auto-generates your day cards, currency settings, and starter checklists.'}
-              {activeView === 'settings' && 'Customize trip metadata, currencies, weather tips, and trip legs.'}
+              {activeView === 'create' && 'Auto-generates your day cards, cover artwork, currency settings, and starter checklists.'}
+              {activeView === 'settings' && 'Customize cover art, dates, currencies, weather notes, and trip legs.'}
             </DialogDescription>
           </div>
           <DialogClose
@@ -207,145 +262,180 @@ export function TripSwitcherModal({
           )}
         </div>
 
-        <div className="p-6 max-h-[70vh] overflow-y-auto">
+        <div className="p-6 max-h-[72vh] overflow-y-auto">
           {activeView === 'list' && (
-            <div className="space-y-3">
-              {trips.map((trip) => {
-                const isActive = trip.id === activeTrip?.id;
-                const pack = getPackingStats(trip);
-                const bookedCount = (trip.bookings || []).filter((b) => b.status === 'booked').length;
-                const totalBookings = (trip.bookings || []).length;
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {trips.map((rawTrip) => {
+                  const trip = enrichTripVisuals(rawTrip);
+                  const isActive = trip.id === activeTrip?.id;
+                  const pack = getPackingStats(trip);
+                  const bookedCount = (trip.bookings || []).filter((b) => b.status === 'booked').length;
+                  const totalBookings = (trip.bookings || []).length;
+                  const countdown = getTripCountdown(trip.meta.startDate, trip.meta.endDate);
 
-                return (
-                  <div
-                    key={trip.id}
-                    className={`rounded-xl border p-4 transition ${
-                      isActive
-                        ? 'border-[#1E4D3B] bg-[#F4F8F6] ring-1 ring-[#1E4D3B]/20'
-                        : 'border-[#E7E2D8] bg-white hover:border-[#C8C1B2]'
-                    }`}
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-3">
+                  return (
+                    <div
+                      key={trip.id}
+                      className={`group rounded-2xl border overflow-hidden transition flex flex-col ${
+                        isActive
+                          ? 'border-[#1E4D3B] ring-2 ring-[#1E4D3B]/25 shadow-md bg-white'
+                          : 'border-[#E7E2D8] bg-white hover:border-[#C8C1B2] hover:shadow-sm'
+                      }`}
+                    >
+                      {/* Visual Photographic Cover Top */}
                       <button
                         type="button"
                         onClick={() => {
                           onSelectTrip(trip.id);
                           onOpenChange(false);
                         }}
-                        className="text-left flex-1 min-w-[200px] cursor-pointer"
+                        className="relative h-36 w-full text-left overflow-hidden cursor-pointer"
                       >
-                        <div className="flex items-center gap-2">
-                          <span className="font-display text-lg font-semibold text-[#1C2420]">
-                            {trip.meta.title}
-                          </span>
-                          {isActive && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-[#1E4D3B] px-2 py-0.5 text-[11px] font-semibold text-white">
-                              <Check className="h-3 w-3" /> Active
-                            </span>
-                          )}
-                        </div>
-                        <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#5C6660]">
-                          <span className="inline-flex items-center gap-1">
-                            <Calendar className="h-3.5 w-3.5" />
-                            {trip.meta.dateRange} ({trip.days.length} days)
-                          </span>
-                          <span className="inline-flex items-center gap-1">
-                            <MapPin className="h-3.5 w-3.5" />
-                            {trip.meta.locations}
-                          </span>
-                          <span className="inline-flex items-center gap-1">
-                            <Users className="h-3.5 w-3.5" />
-                            {trip.meta.travelers}
-                          </span>
+                        <img
+                          src={trip.meta.coverImage || '/covers/mountains-alpine.jpg'}
+                          alt=""
+                          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/15" />
+
+                        <div className="relative z-10 flex h-full flex-col justify-between p-3.5 text-white">
+                          <div className="flex items-center justify-between gap-2">
+                            {isActive ? (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-[#1E4D3B] px-2.5 py-0.5 text-[10px] font-bold text-white shadow-sm">
+                                <Check className="h-3 w-3" /> Active Trip
+                              </span>
+                            ) : (
+                              <span className="rounded-full bg-black/40 px-2.5 py-0.5 text-[10px] font-semibold backdrop-blur-sm">
+                                {trip.days.length} Days
+                              </span>
+                            )}
+                            {countdown && (
+                              <span className="rounded-full bg-amber-400/25 border border-amber-200/40 px-2 py-0.5 text-[10px] font-bold text-amber-100 backdrop-blur-sm">
+                                {countdown.label}
+                              </span>
+                            )}
+                          </div>
+
+                          <div>
+                            <div className="font-display text-lg font-bold leading-snug">
+                              {trip.meta.title}
+                            </div>
+                            <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-white/90">
+                              <Calendar className="h-3 w-3 shrink-0" />
+                              <span className="truncate">{trip.meta.dateRange}</span>
+                            </div>
+                          </div>
                         </div>
                       </button>
 
-                      <div className="flex items-center gap-1.5">
-                        {isActive && (
-                          <button
-                            type="button"
-                            onClick={openSettings}
-                            title="Trip settings"
-                            className="rounded-lg border border-[#DCD6C8] bg-white p-2 text-[#5C6660] hover:text-[#1C2420] hover:bg-[#FAF8F4] cursor-pointer"
-                          >
-                            <Settings2 className="h-4 w-4" />
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => onDuplicateTrip(trip.id)}
-                          title="Duplicate trip (reuses itinerary & resets packing checks)"
-                          className="rounded-lg border border-[#DCD6C8] bg-white p-2 text-[#5C6660] hover:text-[#1C2420] hover:bg-[#FAF8F4] cursor-pointer"
-                        >
-                          <Copy className="h-4 w-4" />
-                        </button>
-                        {trips.length > 1 && (
-                          confirmDeleteId === trip.id ? (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                onDeleteTrip(trip.id);
-                                setConfirmDeleteId(null);
-                              }}
-                              className="rounded-lg bg-red-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-red-700 cursor-pointer"
-                            >
-                              Confirm Delete
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteId(trip.id)}
-                              title="Delete trip"
-                              className="rounded-lg border border-[#DCD6C8] bg-white p-2 text-[#5C6660] hover:text-red-600 hover:border-red-200 cursor-pointer"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          )
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-3 border-t border-[#E7E2D8]/80 pt-3 text-xs">
-                      <div>
-                        <div className="flex justify-between text-[#5C6660] mb-1">
-                          <span>Packing</span>
-                          <span className="font-semibold text-[#1C2420]">{pack.packed}/{pack.total}</span>
+                      {/* Card Body */}
+                      <div className="p-3.5 space-y-3 flex-1 flex flex-col justify-between">
+                        <div className="space-y-1 text-xs text-[#5C6660]">
+                          <div className="flex items-center gap-1.5 truncate">
+                            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#1E4D3B]" />
+                            <span className="truncate">{trip.meta.locations}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 truncate">
+                            <Users className="h-3.5 w-3.5 shrink-0 text-[#B85233]" />
+                            <span className="truncate">{trip.meta.travelers}</span>
+                          </div>
                         </div>
-                        <Progress value={pack.pct} aria-label="Packing progress">
-                          <ProgressTrack>
-                            <ProgressIndicator />
-                          </ProgressTrack>
-                        </Progress>
-                      </div>
-                      <div className="flex flex-col justify-center">
-                        <span className="text-[#5C6660]">Bookings</span>
-                        <span className="font-semibold text-[#1C2420]">
-                          {bookedCount} of {totalBookings} booked
-                        </span>
-                      </div>
-                      <div className="flex flex-col justify-center">
-                        <span className="text-[#5C6660]">Currency</span>
-                        <span className="font-semibold text-[#1C2420]">
-                          {trip.meta.localCurrency || 'GBP'} → {trip.meta.homeCurrency || 'CAD'}
-                        </span>
+
+                        <div className="grid grid-cols-2 gap-3 border-t border-[#F0ECE3] pt-2.5 text-[11px]">
+                          <div>
+                            <div className="flex justify-between text-[#5C6660] mb-1">
+                              <span>Packing</span>
+                              <span className="font-semibold text-[#1C2420]">{pack.pct}%</span>
+                            </div>
+                            <Progress value={pack.pct} aria-label="Packing progress">
+                              <ProgressTrack>
+                                <ProgressIndicator />
+                              </ProgressTrack>
+                            </Progress>
+                          </div>
+                          <div className="flex flex-col justify-center">
+                            <span className="text-[#5C6660]">Bookings</span>
+                            <span className="font-semibold text-[#1C2420]">
+                              {bookedCount}/{totalBookings} confirmed
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between border-t border-[#F0ECE3] pt-2.5">
+                          <span className="text-[11px] font-semibold text-[#5C6660]">
+                            {trip.meta.localCurrency || 'GBP'} → {trip.meta.homeCurrency || 'CAD'}
+                          </span>
+                          <div className="flex items-center gap-1">
+                            {isActive && (
+                              <button
+                                type="button"
+                                onClick={openSettings}
+                                title="Trip settings"
+                                className="rounded-lg border border-[#DCD6C8] bg-white p-1.5 text-[#5C6660] hover:text-[#1C2420] hover:bg-[#FAF8F4] cursor-pointer"
+                              >
+                                <Settings2 className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => onDuplicateTrip(trip.id)}
+                              title="Duplicate trip"
+                              className="rounded-lg border border-[#DCD6C8] bg-white p-1.5 text-[#5C6660] hover:text-[#1C2420] hover:bg-[#FAF8F4] cursor-pointer"
+                            >
+                              <Copy className="h-3.5 w-3.5" />
+                            </button>
+                            {trips.length > 1 &&
+                              (confirmDeleteId === trip.id ? (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    onDeleteTrip(trip.id);
+                                    setConfirmDeleteId(null);
+                                  }}
+                                  className="rounded-lg bg-red-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-red-700 cursor-pointer"
+                                >
+                                  Delete
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteId(trip.id)}
+                                  title="Delete trip"
+                                  className="rounded-lg border border-[#DCD6C8] bg-white p-1.5 text-[#5C6660] hover:text-red-600 hover:border-red-200 cursor-pointer"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              ))}
+                          </div>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
 
-              <button
-                type="button"
-                onClick={() => setMode('create')}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#D5CEC0] bg-[#FAF8F4] py-4 text-sm font-semibold text-[#1E4D3B] hover:border-[#1E4D3B] hover:bg-[#F4F8F6] transition cursor-pointer"
-              >
-                <Plus className="h-4 w-4" /> Create Another Trip
-              </button>
+                {/* Add New Trip Visual Card */}
+                <button
+                  type="button"
+                  onClick={() => setMode('create')}
+                  className="flex min-h-[240px] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#D5CEC0] bg-[#FAF8F4] p-6 text-center text-[#1E4D3B] hover:border-[#1E4D3B] hover:bg-[#F4F8F6] transition cursor-pointer"
+                >
+                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#1E4D3B]/10 text-[#1E4D3B]">
+                    <Plus className="h-5 w-5" />
+                  </span>
+                  <span className="font-display text-base font-semibold">Plan Another Trip</span>
+                  <span className="text-xs text-[#5C6660] max-w-[200px]">
+                    Start fresh or clone an existing family packing list.
+                  </span>
+                </button>
+              </div>
             </div>
           )}
 
           {activeView === 'create' && (
             <form onSubmit={handleCreateSubmit} className="space-y-4">
+              <CoverPicker value={newCover} onChange={setNewCover} />
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-semibold text-[#5C6660] mb-1">
@@ -484,11 +574,11 @@ export function TripSwitcherModal({
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="sticky bottom-0 -mx-6 -mb-6 mt-4 flex justify-end gap-2 border-t border-[#EAE5DA] bg-[#FAF8F4] px-6 py-3.5">
                 <button
                   type="button"
                   onClick={() => setMode('list')}
-                  className="rounded-lg border border-[#DCD6C8] px-4 py-2 text-sm font-medium text-[#5C6660] hover:bg-[#F3EFE6] cursor-pointer"
+                  className="rounded-lg border border-[#DCD6C8] bg-white px-4 py-2 text-sm font-medium text-[#5C6660] hover:bg-[#F3EFE6] cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -504,6 +594,11 @@ export function TripSwitcherModal({
 
           {activeView === 'settings' && editMeta && (
             <form onSubmit={handleSaveSettings} className="space-y-4">
+              <CoverPicker
+                value={editMeta.coverImage || ''}
+                onChange={(url) => setEditMeta({ ...editMeta, coverImage: url })}
+              />
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-semibold text-[#5C6660] mb-1">Trip Name</label>
@@ -570,7 +665,7 @@ export function TripSwitcherModal({
                 </div>
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-semibold text-[#5C6660] mb-1">
-                    Weather, Laundry & Trip Notes
+                    Weather, Laundry &amp; Trip Notes
                   </label>
                   <textarea
                     rows={3}
@@ -600,6 +695,7 @@ export function TripSwitcherModal({
                             title: 'New Base',
                             subtitle: '',
                             color: 'navy',
+                            coverImage: '',
                           },
                         ],
                       })
@@ -632,11 +728,11 @@ export function TripSwitcherModal({
                         legs[idx] = { ...leg, title: e.target.value };
                         setEditMeta({ ...editMeta, legs });
                       }}
-                      className="col-span-4 rounded border border-[#DCD6C8] px-2 py-1 text-xs font-medium"
+                      className="col-span-3 rounded border border-[#DCD6C8] px-2 py-1 text-xs font-medium"
                     />
                     <input
                       type="text"
-                      placeholder="Subtitle (hotel / transit)"
+                      placeholder="Subtitle"
                       value={leg.subtitle}
                       onChange={(e) => {
                         const legs = [...editMeta.legs];
@@ -652,7 +748,7 @@ export function TripSwitcherModal({
                         legs[idx] = { ...leg, color: e.target.value };
                         setEditMeta({ ...editMeta, legs });
                       }}
-                      className="col-span-1 rounded border border-[#DCD6C8] px-1 py-1 text-xs"
+                      className="col-span-2 rounded border border-[#DCD6C8] px-1.5 py-1 text-xs"
                       aria-label="Leg color"
                     >
                       {Object.keys(LEG_PALETTE)

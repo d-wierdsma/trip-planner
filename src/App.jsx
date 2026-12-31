@@ -33,7 +33,8 @@ import { BookingsView } from './components/BookingsView.jsx';
 import { BudgetView } from './components/BudgetView.jsx';
 import { TripSwitcherModal } from './components/TripSwitcherModal.jsx';
 import { SyncDataModal } from './components/SyncDataModal.jsx';
-import { uid } from './utils/format.js';
+import { formatMoney, uid } from './utils/format.js';
+import { enrichTripVisuals, getTripCountdown } from './utils/covers.js';
 
 const LOCAL_CACHE_KEY = 'wayfarer_trips_store_v1';
 const PENDING_SYNC_KEY = 'wayfarer_pending_sync_v1';
@@ -175,11 +176,11 @@ export default function App() {
   );
 
   const activeTrip = useMemo(() => {
-    return (
+    const raw =
       store.trips.find((t) => t.id === store.activeTripId) ||
       store.trips[0] ||
-      createDefaultStore().trips[0]
-    );
+      createDefaultStore().trips[0];
+    return enrichTripVisuals(raw);
   }, [store]);
 
   const updateActiveTrip = useCallback(
@@ -308,11 +309,22 @@ export default function App() {
 
   const bookingsDone = useMemo(() => {
     const list = activeTrip.bookings || [];
+    const booked = list.filter((b) => b.status === 'booked').length;
     return {
-      booked: list.filter((b) => b.status === 'booked').length,
+      booked,
       total: list.length,
+      pct: list.length ? Math.round((booked / list.length) * 100) : 0,
     };
   }, [activeTrip.bookings]);
+
+  const budgetTotalLocal = useMemo(() => {
+    return (activeTrip.budgetItems || []).reduce((sum, i) => sum + (Number(i.amountLocal) || 0), 0);
+  }, [activeTrip.budgetItems]);
+
+  const countdown = useMemo(
+    () => getTripCountdown(activeTrip.meta.startDate, activeTrip.meta.endDate),
+    [activeTrip.meta.startDate, activeTrip.meta.endDate]
+  );
 
   const localCurrency = activeTrip.meta.localCurrency || 'GBP';
   const homeCurrency = activeTrip.meta.homeCurrency || 'CAD';
@@ -432,43 +444,141 @@ export default function App() {
 
       {/* Main Content Container */}
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 space-y-6">
-        {/* Trip Editorial Banner */}
-        <section className="relative overflow-hidden rounded-3xl border border-[#E3DDD1] bg-gradient-to-br from-[#1E4D3B] via-[#1B4535] to-[#143629] px-6 py-6 text-white shadow-sm">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-2 rounded-full bg-white/12 px-3 py-1 text-xs font-semibold text-emerald-100 backdrop-blur-sm">
-                <CalendarDays className="h-3.5 w-3.5" />
-                {activeTrip.meta.dateRange} · {(activeTrip.days || []).length} Days
-              </div>
-              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
-                {activeTrip.meta.title}
-              </h1>
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs sm:text-sm text-emerald-100/90">
-                {activeTrip.meta.locations && (
-                  <span className="inline-flex items-center gap-1.5">
-                    <MapPin className="h-4 w-4 text-amber-300" />
-                    {activeTrip.meta.locations}
+        {/* Photographic Editorial Trip Hero Banner */}
+        <section className="relative overflow-hidden rounded-3xl border border-[#DFD8CA] bg-[#143629] text-white shadow-[0_12px_36px_-14px_rgba(20,54,41,0.4)]">
+          {activeTrip.meta.coverImage && (
+            <img
+              src={activeTrip.meta.coverImage}
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 h-full w-full object-cover object-center scale-[1.01]"
+            />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0F2A20]/90 via-[#143629]/72 to-[#143629]/38" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0D241B]/90 via-transparent to-[#0D241B]/30" />
+
+          <div className="relative z-10 px-6 pt-7 pb-6 sm:px-8 sm:pt-9 sm:pb-7 space-y-6">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="space-y-2 max-w-2xl">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md border border-white/15">
+                    <CalendarDays className="h-3.5 w-3.5 text-amber-300" />
+                    {activeTrip.meta.dateRange} · {(activeTrip.days || []).length} Days
                   </span>
-                )}
-                {activeTrip.meta.travelers && (
-                  <span className="inline-flex items-center gap-1.5">
-                    <Users className="h-4 w-4 text-amber-300" />
-                    {activeTrip.meta.travelers}
-                  </span>
-                )}
+                  {countdown && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/20 border border-amber-300/35 px-3 py-1 text-xs font-bold text-amber-100 backdrop-blur-md">
+                      <span className="h-1.5 w-1.5 rounded-full bg-amber-300" />
+                      {countdown.label}
+                    </span>
+                  )}
+                </div>
+
+                <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-white drop-shadow-sm">
+                  {activeTrip.meta.title}
+                </h1>
+
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs sm:text-sm text-emerald-50/95">
+                  {activeTrip.meta.locations && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <MapPin className="h-4 w-4 text-amber-300 shrink-0" />
+                      {activeTrip.meta.locations}
+                    </span>
+                  )}
+                  {activeTrip.meta.travelers && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Users className="h-4 w-4 text-amber-300 shrink-0" />
+                      {activeTrip.meta.travelers}
+                    </span>
+                  )}
+                </div>
               </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setTripModalInitialMode('settings');
+                  setTripModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-black/25 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur-md hover:bg-black/40 transition cursor-pointer no-print"
+              >
+                <Settings2 className="h-3.5 w-3.5" /> Edit Trip &amp; Cover
+              </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                setTripModalInitialMode('settings');
-                setTripModalOpen(true);
-              }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 transition cursor-pointer no-print"
-            >
-              <Settings2 className="h-3.5 w-3.5" /> Edit Trip Details
-            </button>
+            {/* Glassmorphic Quick-Vitals Strip */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 no-print">
+              <button
+                type="button"
+                onClick={() => setActiveTab('itinerary')}
+                className="rounded-2xl border border-white/15 bg-black/28 px-4 py-3 text-left backdrop-blur-md hover:bg-black/40 transition cursor-pointer"
+              >
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-200/90">
+                  Itinerary
+                </div>
+                <div className="mt-0.5 font-display text-lg font-bold text-white">
+                  {(activeTrip.days || []).length} Days · {(activeTrip.meta.legs || []).length} Bases
+                </div>
+                <div className="text-[11px] text-emerald-100/80">
+                  {(activeTrip.dining || []).length} local dining picks
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('bookings')}
+                className="rounded-2xl border border-white/15 bg-black/28 px-4 py-3 text-left backdrop-blur-md hover:bg-black/40 transition cursor-pointer"
+              >
+                <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-emerald-200/90">
+                  <span>Bookings</span>
+                  <span className="text-amber-200">{bookingsDone.pct}%</span>
+                </div>
+                <div className="mt-0.5 font-display text-lg font-bold text-white">
+                  {bookingsDone.booked} / {bookingsDone.total} Booked
+                </div>
+                <div className="mt-1.5 h-1.5 w-full rounded-full bg-white/20 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-amber-300 transition-all"
+                    style={{ width: `${bookingsDone.pct}%` }}
+                  />
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('packing')}
+                className="rounded-2xl border border-white/15 bg-black/28 px-4 py-3 text-left backdrop-blur-md hover:bg-black/40 transition cursor-pointer"
+              >
+                <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-emerald-200/90">
+                  <span>Packing</span>
+                  <span className="text-emerald-200">{packingSummary.pct}%</span>
+                </div>
+                <div className="mt-0.5 font-display text-lg font-bold text-white">
+                  {packingSummary.packed} / {packingSummary.total} Packed
+                </div>
+                <div className="mt-1.5 h-1.5 w-full rounded-full bg-white/20 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-emerald-300 transition-all"
+                    style={{ width: `${packingSummary.pct}%` }}
+                  />
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('budget')}
+                className="rounded-2xl border border-white/15 bg-black/28 px-4 py-3 text-left backdrop-blur-md hover:bg-black/40 transition cursor-pointer"
+              >
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-200/90">
+                  Trip Budget
+                </div>
+                <div className="mt-0.5 font-display text-base sm:text-lg font-bold text-white truncate">
+                  {formatMoney(budgetTotalLocal, currencyMode, activeTrip.meta)}
+                </div>
+                <div className="text-[11px] text-emerald-100/80">
+                  1 {localCurrency} = {activeTrip.meta.exchangeRate} {homeCurrency}
+                </div>
+              </button>
+            </div>
           </div>
         </section>
 

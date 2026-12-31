@@ -14,6 +14,7 @@ export function createEnglandTrip() {
       localCurrency: 'GBP',
       homeCurrency: 'CAD',
       exchangeRate: 1.85,
+      coverImage: '/covers/england-hero.jpg',
       weatherNote:
         'Expect cool, damp days (5°C–11°C / 41°F–52°F) with light drizzle. Pack breathable layers, waterproof outer shells, and easy-to-remove items for warm indoor museums and trains. Packing ~6–7 days of clothes and doing one mid-trip load keeps luggage manageable.',
       legs: [
@@ -23,6 +24,7 @@ export function createEnglandTrip() {
           title: 'St Albans Base',
           subtitle: 'Rental Car · Airbnb at 4 Old Oak, Cottonmill Ln (AL1 2EF)',
           color: 'forest',
+          coverImage: '/covers/st-albans.jpg',
         },
         {
           id: 'wedding',
@@ -30,6 +32,7 @@ export function createEnglandTrip() {
           title: 'Flore & Dodford Manor',
           subtitle: 'Wedding Weekend · The Old Vicarage & Dodford Manor',
           color: 'terracotta',
+          coverImage: '/covers/countryside-wedding.jpg',
         },
         {
           id: 'london',
@@ -37,6 +40,7 @@ export function createEnglandTrip() {
           title: 'Central London Base',
           subtitle: 'Transit & Walking · Premier Inn London Waterloo (2 rooms)',
           color: 'navy',
+          coverImage: '/covers/london-southbank.jpg',
         },
       ],
     },

@@ -202,7 +202,7 @@ export function DiningView({ trip, currencyMode, onUpdateTrip }) {
             value={dayFilter}
             onChange={(e) => setDayFilter(e.target.value)}
             aria-label="Filter by day"
-            className="rounded-xl border border-[#E2DDD2] bg-white px-3 py-2 text-sm text-[#1C2420]"
+            className="w-full sm:w-auto rounded-xl border border-[#E2DDD2] bg-white px-3 py-2 text-sm text-[#1C2420]"
           >
             <option value="all">All Days ({(trip.dining || []).length} spots)</option>
             {(trip.days || []).map((day) => (
@@ -221,18 +221,20 @@ export function DiningView({ trip, currencyMode, onUpdateTrip }) {
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <SegmentedControl
-            aria-label="Dining category"
-            value={categoryFilter}
-            onValueChange={(val) => val && setCategoryFilter(val)}
-          >
-            <SegmentedControlIndicator />
-            <SegmentedControlItem value="all">All</SegmentedControlItem>
-            <SegmentedControlItem value="cafe">Cafes & Quick</SegmentedControlItem>
-            <SegmentedControlItem value="pub">Pubs & Casual</SegmentedControlItem>
-            <SegmentedControlItem value="sitdown">Sit-Down & Evening</SegmentedControlItem>
-          </SegmentedControl>
+        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+          <div className="max-w-full overflow-x-auto no-scrollbar">
+            <SegmentedControl
+              aria-label="Dining category"
+              value={categoryFilter}
+              onValueChange={(val) => val && setCategoryFilter(val)}
+            >
+              <SegmentedControlIndicator />
+              <SegmentedControlItem value="all">All</SegmentedControlItem>
+              <SegmentedControlItem value="cafe">Cafes</SegmentedControlItem>
+              <SegmentedControlItem value="pub">Pubs</SegmentedControlItem>
+              <SegmentedControlItem value="sitdown">Sit-Down</SegmentedControlItem>
+            </SegmentedControl>
+          </div>
 
           <Toggle
             pressed={onlyFavorites}

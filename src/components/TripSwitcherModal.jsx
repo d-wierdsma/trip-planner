@@ -707,7 +707,7 @@ export function TripSwitcherModal({
                 </div>
 
                 {(editMeta.legs || []).map((leg, idx) => (
-                  <div key={leg.id} className="grid grid-cols-12 gap-2 items-center bg-white p-2.5 rounded-lg border border-[#EAE5DA]">
+                  <div key={leg.id} className="grid grid-cols-2 sm:grid-cols-12 gap-2 items-center bg-white p-2.5 rounded-lg border border-[#EAE5DA]">
                     <input
                       type="text"
                       placeholder="Dates"
@@ -717,7 +717,7 @@ export function TripSwitcherModal({
                         legs[idx] = { ...leg, dates: e.target.value };
                         setEditMeta({ ...editMeta, legs });
                       }}
-                      className="col-span-3 rounded border border-[#DCD6C8] px-2 py-1 text-xs"
+                      className="col-span-1 sm:col-span-3 rounded border border-[#DCD6C8] px-2 py-1.5 text-xs"
                     />
                     <input
                       type="text"
@@ -728,7 +728,7 @@ export function TripSwitcherModal({
                         legs[idx] = { ...leg, title: e.target.value };
                         setEditMeta({ ...editMeta, legs });
                       }}
-                      className="col-span-3 rounded border border-[#DCD6C8] px-2 py-1 text-xs font-medium"
+                      className="col-span-1 sm:col-span-3 rounded border border-[#DCD6C8] px-2 py-1.5 text-xs font-medium"
                     />
                     <input
                       type="text"
@@ -739,7 +739,7 @@ export function TripSwitcherModal({
                         legs[idx] = { ...leg, subtitle: e.target.value };
                         setEditMeta({ ...editMeta, legs });
                       }}
-                      className="col-span-3 rounded border border-[#DCD6C8] px-2 py-1 text-xs"
+                      className="col-span-2 sm:col-span-3 rounded border border-[#DCD6C8] px-2 py-1.5 text-xs"
                     />
                     <select
                       value={leg.color || 'forest'}
@@ -748,7 +748,7 @@ export function TripSwitcherModal({
                         legs[idx] = { ...leg, color: e.target.value };
                         setEditMeta({ ...editMeta, legs });
                       }}
-                      className="col-span-2 rounded border border-[#DCD6C8] px-1.5 py-1 text-xs"
+                      className="col-span-1 sm:col-span-2 rounded border border-[#DCD6C8] px-1.5 py-1.5 text-xs"
                       aria-label="Leg color"
                     >
                       {Object.keys(LEG_PALETTE)
@@ -768,9 +768,9 @@ export function TripSwitcherModal({
                         })
                       }
                       aria-label="Remove leg"
-                      className="col-span-1 flex justify-center text-[#5C6660] hover:text-red-600 cursor-pointer"
+                      className="col-span-1 flex justify-end sm:justify-center pr-1 sm:pr-0 text-[#5C6660] hover:text-red-600 cursor-pointer"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                     </button>
                   </div>
                 ))}

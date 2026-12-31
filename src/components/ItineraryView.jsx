@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Dialog,
   DialogBackdrop,
@@ -72,6 +72,7 @@ export function ItineraryView({ trip, currencyMode, onUpdateTrip }) {
   const [search, setSearch] = useState('');
   const [expandedBackups, setExpandedBackups] = useState({});
   const [highlightedDayId, setHighlightedDayId] = useState(null);
+  const scrubberPillRefs = useRef({});
 
   // Day edit modal state
   const [editingDay, setEditingDay] = useState(null);
@@ -147,6 +148,15 @@ export function ItineraryView({ trip, currencyMode, onUpdateTrip }) {
     },
     [filteredDays]
   );
+
+  // Auto-center active day pill in horizontal scrubber when navigating
+  useEffect(() => {
+    if (viewMode !== 'single' || !currentDay?.id) return;
+    const pill = scrubberPillRefs.current[currentDay.id];
+    if (pill && typeof pill.scrollIntoView === 'function') {
+      pill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+  }, [viewMode, currentDay?.id]);
 
   // Keyboard ← / → stepping in Day-by-Day mode when no modal or input is focused
   useEffect(() => {
@@ -529,18 +539,18 @@ export function ItineraryView({ trip, currencyMode, onUpdateTrip }) {
                     return (
                       <div
                         key={act.id}
-                        className="group flex items-start justify-between gap-3 rounded-2xl border border-[#ECE7DD] bg-[#FCFBF8] p-3.5 hover:border-[#D5CEC0] hover:bg-white hover:shadow-xs transition"
+                        className="group flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3 rounded-2xl border border-[#ECE7DD] bg-[#FCFBF8] p-3.5 hover:border-[#D5CEC0] hover:bg-white hover:shadow-xs transition"
                       >
-                        <div className="flex items-start gap-3.5 min-w-0">
+                        <div className="flex items-start gap-3 min-w-0">
                           <div
-                            className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${cat.bg} ${cat.text} ${cat.border}`}
+                            className={`mt-0.5 flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl border ${cat.bg} ${cat.text} ${cat.border}`}
                             title={cat.label}
                           >
-                            <ActIcon className="h-4.5 w-4.5" />
+                            <ActIcon className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
                           </div>
 
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                               <span className="rounded-md bg-[#EFECE4] px-2 py-0.5 text-[11px] font-bold text-[#3C4640]">
                                 {act.time || 'Flexible'}
                               </span>
@@ -564,7 +574,7 @@ export function ItineraryView({ trip, currencyMode, onUpdateTrip }) {
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-1 shrink-0 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition no-print">
+                        <div className="flex items-center justify-end gap-1 shrink-0 border-t border-[#F0ECE3] pt-2 sm:border-t-0 sm:pt-0 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition no-print">
                           <a
                             href={googleMapsUrl(act.title, day.base || trip.meta.locations)}
                             target="_blank"
@@ -837,13 +847,13 @@ export function ItineraryView({ trip, currencyMode, onUpdateTrip }) {
 
   return (
     <div className="space-y-6">
-      {/* Visual Photo Leg Cards */}
+      {/* Visual Photo Leg Cards — Swipeable Carousel on Mobile, 4-Col Grid on Desktop */}
       {legs.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 no-print">
+        <div className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-2.5 -mx-3.5 px-3.5 pb-1 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-3.5 no-print">
           <button
             type="button"
             onClick={() => handleSelectLeg('all')}
-            className={`group relative h-32 rounded-2xl overflow-hidden text-left transition cursor-pointer ${
+            className={`group relative w-[66vw] max-w-[230px] sm:w-auto sm:max-w-none shrink-0 snap-start h-28 sm:h-32 rounded-2xl overflow-hidden text-left transition cursor-pointer ${
               selectedLeg === 'all'
                 ? 'ring-2 ring-[#1E4D3B] ring-offset-2 ring-offset-[#F9F7F2] shadow-md'
                 : 'border border-[#E5DFD3] hover:shadow-md'
@@ -894,7 +904,7 @@ export function ItineraryView({ trip, currencyMode, onUpdateTrip }) {
                 key={leg.id}
                 type="button"
                 onClick={() => handleSelectLeg(isSelected ? 'all' : leg.id)}
-                className={`group relative h-32 rounded-2xl overflow-hidden text-left transition cursor-pointer ${
+                className={`group relative w-[66vw] max-w-[230px] sm:w-auto sm:max-w-none shrink-0 snap-start h-28 sm:h-32 rounded-2xl overflow-hidden text-left transition cursor-pointer ${
                   isSelected
                     ? 'ring-2 ring-[#1E4D3B] ring-offset-2 ring-offset-[#F9F7F2] shadow-md'
                     : 'border border-[#E5DFD3] hover:shadow-md'
@@ -1040,35 +1050,44 @@ export function ItineraryView({ trip, currencyMode, onUpdateTrip }) {
               </button>
             </div>
 
-            {/* Horizontal Day Pill Scrubber */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-              {filteredDays.map((day, idx) => {
-                const isSelected = idx === activeIndex;
-                const lStyle = getLegStyle(day.legId, legs);
-                const num = dayNumberById.get(day.id) || idx + 1;
-                return (
-                  <button
-                    key={day.id}
-                    type="button"
-                    onClick={() => goToIndex(idx)}
-                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
-                      isSelected
-                        ? 'border-[#1E4D3B] bg-[#1E4D3B] text-white shadow-xs'
-                        : 'border-[#E7E2D8] bg-[#FAF8F4] text-[#454E49] hover:border-[#C8C1B2] hover:bg-white'
-                    }`}
-                  >
-                    <span
-                      className={`h-2 w-2 rounded-full ${
-                        isSelected ? 'bg-amber-300' : lStyle.dot
+            {/* Horizontal Day Pill Scrubber with subtle right-edge fade hint */}
+            <div className="relative">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 pr-6">
+                {filteredDays.map((day, idx) => {
+                  const isSelected = idx === activeIndex;
+                  const lStyle = getLegStyle(day.legId, legs);
+                  const num = dayNumberById.get(day.id) || idx + 1;
+                  return (
+                    <button
+                      key={day.id}
+                      ref={(el) => {
+                        scrubberPillRefs.current[day.id] = el;
+                      }}
+                      type="button"
+                      onClick={() => goToIndex(idx)}
+                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                        isSelected
+                          ? 'border-[#1E4D3B] bg-[#1E4D3B] text-white shadow-xs'
+                          : 'border-[#E7E2D8] bg-[#FAF8F4] text-[#454E49] hover:border-[#C8C1B2] hover:bg-white'
                       }`}
-                    />
-                    <span>D{num}</span>
-                    <span className={isSelected ? 'text-emerald-100' : 'text-[#7A827D]'}>
-                      {day.shortDate}
-                    </span>
-                  </button>
-                );
-              })}
+                    >
+                      <span
+                        className={`h-2 w-2 rounded-full ${
+                          isSelected ? 'bg-amber-300' : lStyle.dot
+                        }`}
+                      />
+                      <span>D{num}</span>
+                      <span className={isSelected ? 'text-emerald-100' : 'text-[#7A827D]'}>
+                        {day.shortDate}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute right-0 top-0 bottom-1 w-8 bg-gradient-to-l from-white to-transparent"
+              />
             </div>
           </div>
 
@@ -1076,28 +1095,28 @@ export function ItineraryView({ trip, currencyMode, onUpdateTrip }) {
           {renderVisualDayCard(currentDay, true)}
 
           {/* Bottom Next/Prev Day Footer */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1 no-print">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 no-print">
             {prevDay ? (
               <button
                 type="button"
                 onClick={() => {
                   goToIndex(activeIndex - 1);
-                  window.scrollTo({ top: 360, behavior: 'smooth' });
+                  window.scrollTo({ top: 320, behavior: 'smooth' });
                 }}
                 className="inline-flex items-center gap-2 rounded-2xl border border-[#DCD6C8] bg-white px-4 py-3 text-left hover:border-[#1E4D3B] hover:bg-[#FAF8F4] transition cursor-pointer"
               >
                 <ChevronLeft className="h-4 w-4 text-[#5C6660] shrink-0" />
-                <div>
+                <div className="min-w-0">
                   <div className="text-[10px] font-bold uppercase tracking-wider text-[#5C6660]">
                     Previous Day
                   </div>
-                  <div className="text-xs font-semibold text-[#1C2420]">
+                  <div className="text-xs font-semibold text-[#1C2420] truncate">
                     {prevDay.shortDate} · {prevDay.title}
                   </div>
                 </div>
               </button>
             ) : (
-              <span />
+              <span className="hidden sm:block" />
             )}
 
             {nextDay && (
@@ -1105,15 +1124,15 @@ export function ItineraryView({ trip, currencyMode, onUpdateTrip }) {
                 type="button"
                 onClick={() => {
                   goToIndex(activeIndex + 1);
-                  window.scrollTo({ top: 360, behavior: 'smooth' });
+                  window.scrollTo({ top: 320, behavior: 'smooth' });
                 }}
-                className="inline-flex items-center gap-2 rounded-2xl border border-[#1E4D3B]/30 bg-[#F4F8F6] px-4 py-3 text-right hover:bg-[#E7F1EC] transition cursor-pointer ml-auto"
+                className="inline-flex items-center justify-between sm:justify-end gap-2 rounded-2xl border border-[#1E4D3B]/30 bg-[#F4F8F6] px-4 py-3 text-left sm:text-right hover:bg-[#E7F1EC] transition cursor-pointer"
               >
-                <div>
+                <div className="min-w-0">
                   <div className="text-[10px] font-bold uppercase tracking-wider text-[#1E4D3B]">
                     Up Next
                   </div>
-                  <div className="text-xs font-semibold text-[#1C2420]">
+                  <div className="text-xs font-semibold text-[#1C2420] truncate">
                     {nextDay.shortDate} · {nextDay.title}
                   </div>
                 </div>

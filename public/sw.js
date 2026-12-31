@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wayfarer-offline-v3';
+const CACHE_NAME = 'wayfarer-offline-v4';
 const APP_SHELL = [
   '/',
   '/index.html',

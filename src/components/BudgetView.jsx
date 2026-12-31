@@ -177,9 +177,9 @@ export function BudgetView({ trip, currencyMode, onUpdateTrip }) {
           {items.map((item) => (
             <div
               key={item.id}
-              className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 hover:bg-[#FAF8F4] transition"
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 px-4 sm:px-5 py-3 hover:bg-[#FAF8F4] transition"
             >
-              <div className="flex items-start gap-3 min-w-[220px] flex-1">
+              <div className="flex items-start gap-3 min-w-0 flex-1">
                 <Checkbox
                   checked={!!item.paid}
                   onCheckedChange={(checked) => updateItem(item.id, { paid: Boolean(checked) })}
@@ -190,10 +190,10 @@ export function BudgetView({ trip, currencyMode, onUpdateTrip }) {
                     <Check className="h-3 w-3 stroke-[3]" aria-hidden="true" />
                   </CheckboxIndicator>
                 </Checkbox>
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                     <span
-                      className={`text-sm font-semibold ${
+                      className={`text-sm font-semibold leading-snug ${
                         item.paid ? 'line-through text-[#8E9590]' : 'text-[#1C2420]'
                       }`}
                     >
@@ -207,7 +207,7 @@ export function BudgetView({ trip, currencyMode, onUpdateTrip }) {
                 </div>
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex items-center justify-end gap-2.5 sm:gap-3 pl-7 sm:pl-0">
                 <div className="flex items-center gap-1.5">
                   <span className="text-xs font-semibold text-[#5C6660]">{localSym.trim()}</span>
                   <input

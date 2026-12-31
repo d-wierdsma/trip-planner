@@ -151,18 +151,20 @@ export function BookingsView({ trip, currencyMode, onUpdateTrip }) {
 
       {/* Filters & Add Button */}
       <div className="flex flex-wrap items-center justify-between gap-3 no-print">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <SegmentedControl
-            aria-label="Booking status filter"
-            value={statusFilter}
-            onValueChange={(v) => v && setStatusFilter(v)}
-          >
-            <SegmentedControlIndicator />
-            <SegmentedControlItem value="all">All ({counts.total})</SegmentedControlItem>
-            <SegmentedControlItem value="todo">To Book ({counts.todo})</SegmentedControlItem>
-            <SegmentedControlItem value="planned">In Progress ({counts.planned})</SegmentedControlItem>
-            <SegmentedControlItem value="booked">Booked ({counts.booked})</SegmentedControlItem>
-          </SegmentedControl>
+        <div className="flex flex-wrap items-center gap-2.5 max-w-full">
+          <div className="max-w-full overflow-x-auto no-scrollbar">
+            <SegmentedControl
+              aria-label="Booking status filter"
+              value={statusFilter}
+              onValueChange={(v) => v && setStatusFilter(v)}
+            >
+              <SegmentedControlIndicator />
+              <SegmentedControlItem value="all">All ({counts.total})</SegmentedControlItem>
+              <SegmentedControlItem value="todo">To Book ({counts.todo})</SegmentedControlItem>
+              <SegmentedControlItem value="planned">Active ({counts.planned})</SegmentedControlItem>
+              <SegmentedControlItem value="booked">Booked ({counts.booked})</SegmentedControlItem>
+            </SegmentedControl>
+          </div>
 
           <select
             value={categoryFilter}
@@ -218,23 +220,50 @@ export function BookingsView({ trip, currencyMode, onUpdateTrip }) {
           return (
             <div
               key={bk.id}
-              className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-[#E7E2D8] bg-white p-4 hover:border-[#CFC8B9] transition"
+              className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 rounded-2xl border border-[#E7E2D8] bg-white p-4 hover:border-[#CFC8B9] transition"
             >
-              <div className="flex items-start gap-3 min-w-0 flex-1">
-                <button
-                  type="button"
-                  onClick={() => cycleStatus(bk)}
-                  title="Click to cycle status (To Book → In Progress → Booked)"
-                  className={`mt-0.5 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold shrink-0 transition cursor-pointer ${st.badge}`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  {st.label}
-                </button>
+              <div className="flex flex-col sm:flex-row sm:items-start gap-2.5 sm:gap-3 min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2 sm:block">
+                  <button
+                    type="button"
+                    onClick={() => cycleStatus(bk)}
+                    title="Click to cycle status (To Book → In Progress → Booked)"
+                    className={`sm:mt-0.5 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold shrink-0 transition cursor-pointer ${st.badge}`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    {st.label}
+                  </button>
+
+                  {/* Mobile action buttons sit right across from Status Pill */}
+                  <div className="flex sm:hidden items-center gap-1.5 shrink-0 no-print">
+                    {bk.url && (
+                      <a
+                        href={bk.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#DCD6C8] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#2C4A63] hover:bg-[#FAF8F4]"
+                      >
+                        Site <ExternalLink className="h-3 w-3" />
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsNew(false);
+                        setEditing({ ...bk });
+                      }}
+                      aria-label="Edit booking"
+                      className="rounded-lg border border-[#DCD6C8] bg-white p-1.5 text-[#5C6660] hover:text-[#1C2420] hover:bg-[#FAF8F4] cursor-pointer"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
 
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                     <h3
-                      className={`font-display text-base font-semibold ${
+                      className={`font-display text-base font-semibold leading-snug ${
                         bk.status === 'booked' ? 'text-[#1E4D3B]' : 'text-[#1C2420]'
                       }`}
                     >
@@ -250,10 +279,10 @@ export function BookingsView({ trip, currencyMode, onUpdateTrip }) {
                     )}
                   </div>
 
-                  <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#5C6660]">
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#5C6660]">
                     {bk.dueBy && (
                       <span className="inline-flex items-center gap-1 text-[#B85233] font-medium">
-                        <CalendarClock className="h-3.5 w-3.5" />
+                        <CalendarClock className="h-3.5 w-3.5 shrink-0" />
                         Book by: {bk.dueBy}
                       </span>
                     )}
@@ -280,7 +309,8 @@ export function BookingsView({ trip, currencyMode, onUpdateTrip }) {
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5 shrink-0 no-print">
+              {/* Desktop action buttons */}
+              <div className="hidden sm:flex items-center gap-1.5 shrink-0 no-print">
                 {bk.url && (
                   <a
                     href={bk.url}

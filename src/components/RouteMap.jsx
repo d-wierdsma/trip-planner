@@ -213,7 +213,7 @@ export function RouteMap({ days = [], legs = [], selectedLeg = 'all', activeDayI
       {!collapsed && (
         <div
           ref={mapContainerRef}
-          className="h-[280px] sm:h-[320px] w-full z-0"
+          className="h-[220px] sm:h-[310px] w-full z-0"
           aria-label="Trip route map"
         />
       )}

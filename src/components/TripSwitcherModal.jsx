@@ -21,9 +21,17 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { CURRENCIES, LEG_PALETTE, formatDateRangeLabel, uid } from '../utils/format.js';
+import { CURRENCIES, formatDateRangeLabel, uid } from '../utils/format.js';
 import { COVER_PRESETS, enrichTripVisuals, getTripCountdown } from '../utils/covers.js';
 import { createNewTrip } from '../../shared/tripTemplates.js';
+
+const LEG_COLOR_SWATCHES = [
+  { id: 'forest', label: 'Forest Green', hex: '#1E4D3B' },
+  { id: 'terracotta', label: 'Terracotta', hex: '#B85233' },
+  { id: 'navy', label: 'Slate Navy', hex: '#2C4A63' },
+  { id: 'plum', label: 'Plum', hex: '#7E22CE' },
+  { id: 'ochre', label: 'Ochre Gold', hex: '#D97706' },
+];
 
 function getPackingStats(trip) {
   let total = 0;
@@ -707,71 +715,88 @@ export function TripSwitcherModal({
                 </div>
 
                 {(editMeta.legs || []).map((leg, idx) => (
-                  <div key={leg.id} className="grid grid-cols-2 sm:grid-cols-12 gap-2 items-center bg-white p-2.5 rounded-lg border border-[#EAE5DA]">
-                    <input
-                      type="text"
-                      placeholder="Dates"
-                      value={leg.dates}
-                      onChange={(e) => {
-                        const legs = [...editMeta.legs];
-                        legs[idx] = { ...leg, dates: e.target.value };
-                        setEditMeta({ ...editMeta, legs });
-                      }}
-                      className="col-span-1 sm:col-span-3 rounded border border-[#DCD6C8] px-2 py-1.5 text-xs"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Base Title"
-                      value={leg.title}
-                      onChange={(e) => {
-                        const legs = [...editMeta.legs];
-                        legs[idx] = { ...leg, title: e.target.value };
-                        setEditMeta({ ...editMeta, legs });
-                      }}
-                      className="col-span-1 sm:col-span-3 rounded border border-[#DCD6C8] px-2 py-1.5 text-xs font-medium"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Subtitle"
-                      value={leg.subtitle}
-                      onChange={(e) => {
-                        const legs = [...editMeta.legs];
-                        legs[idx] = { ...leg, subtitle: e.target.value };
-                        setEditMeta({ ...editMeta, legs });
-                      }}
-                      className="col-span-2 sm:col-span-3 rounded border border-[#DCD6C8] px-2 py-1.5 text-xs"
-                    />
-                    <select
-                      value={leg.color || 'forest'}
-                      onChange={(e) => {
-                        const legs = [...editMeta.legs];
-                        legs[idx] = { ...leg, color: e.target.value };
-                        setEditMeta({ ...editMeta, legs });
-                      }}
-                      className="col-span-1 sm:col-span-2 rounded border border-[#DCD6C8] px-1.5 py-1.5 text-xs"
-                      aria-label="Leg color"
-                    >
-                      {Object.keys(LEG_PALETTE)
-                        .filter((c) => c !== 'slate')
-                        .map((c) => (
-                          <option key={c} value={c}>
-                            {c}
-                          </option>
-                        ))}
-                    </select>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setEditMeta({
-                          ...editMeta,
-                          legs: editMeta.legs.filter((_, i) => i !== idx),
-                        })
-                      }
-                      aria-label="Remove leg"
-                      className="col-span-1 flex justify-end sm:justify-center pr-1 sm:pr-0 text-[#5C6660] hover:text-red-600 cursor-pointer"
-                    >
-                      <Trash2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                    </button>
+                  <div key={leg.id} className="space-y-2 bg-white p-3 rounded-xl border border-[#EAE5DA]">
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                      <input
+                        type="text"
+                        placeholder="Dates (e.g. Feb 23–26)"
+                        value={leg.dates}
+                        onChange={(e) => {
+                          const legs = [...editMeta.legs];
+                          legs[idx] = { ...leg, dates: e.target.value };
+                          setEditMeta({ ...editMeta, legs });
+                        }}
+                        className="sm:col-span-3 rounded-lg border border-[#DCD6C8] px-2.5 py-1.5 text-xs"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Base Title"
+                        value={leg.title}
+                        onChange={(e) => {
+                          const legs = [...editMeta.legs];
+                          legs[idx] = { ...leg, title: e.target.value };
+                          setEditMeta({ ...editMeta, legs });
+                        }}
+                        className="sm:col-span-4 rounded-lg border border-[#DCD6C8] px-2.5 py-1.5 text-xs font-medium"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Subtitle (hotel / transport)"
+                        value={leg.subtitle}
+                        onChange={(e) => {
+                          const legs = [...editMeta.legs];
+                          legs[idx] = { ...leg, subtitle: e.target.value };
+                          setEditMeta({ ...editMeta, legs });
+                        }}
+                        className="sm:col-span-5 rounded-lg border border-[#DCD6C8] px-2.5 py-1.5 text-xs"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                      <div className="flex items-center gap-1.5" role="radiogroup" aria-label="Leg color">
+                        {LEG_COLOR_SWATCHES.map((swatch) => {
+                          const selected = (leg.color || 'forest') === swatch.id;
+                          return (
+                            <button
+                              key={swatch.id}
+                              type="button"
+                              role="radio"
+                              aria-checked={selected}
+                              aria-label={swatch.label}
+                              title={swatch.label}
+                              onClick={() => {
+                                const legs = [...editMeta.legs];
+                                legs[idx] = { ...leg, color: swatch.id };
+                                setEditMeta({ ...editMeta, legs });
+                              }}
+                              style={{ backgroundColor: swatch.hex }}
+                              className={`flex h-6 w-6 items-center justify-center rounded-md transition cursor-pointer ${
+                                selected
+                                  ? 'ring-2 ring-offset-2 ring-[#1C2420] scale-105'
+                                  : 'opacity-80 hover:opacity-100 hover:scale-105'
+                              }`}
+                            >
+                              {selected && <Check className="h-3.5 w-3.5 text-white stroke-[3]" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setEditMeta({
+                            ...editMeta,
+                            legs: editMeta.legs.filter((_, i) => i !== idx),
+                          })
+                        }
+                        aria-label="Remove leg"
+                        title="Remove leg"
+                        className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-[#5C6660] hover:bg-red-50 hover:text-red-600 transition cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" /> Remove
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>

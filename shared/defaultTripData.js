@@ -103,6 +103,7 @@ export function createEnglandTrip() {
           },
         ],
         notes: [
+          'REMINDER: Selfridges Jellycat Fish & Chips bookings for Tue Mar 2 open TODAY (7 days in advance) — book online!',
           'Airbnb booked: 4 Old Oak, Cottonmill Ln, St Albans AL1 2EF, UK (Host: Genevieve · Check-in after 4:00 PM).',
           'Early 06:30 AM landing — consider messaging Genevieve ahead to ask about early luggage drop-off or early check-in.',
           'Pick up rental car with 2 child seats (~210–390 CAD total for 6 days).',
@@ -451,7 +452,7 @@ export function createEnglandTrip() {
           },
         ],
         notes: [
-          'Book Jellycat Fish & Chips slot online in advance.',
+          'Jellycat Fish & Chips bookings open exactly 7 days in advance (Tue Feb 23, 2027) — book online as soon as slots release!',
           'Use step-free Elizabeth Line from Paddington to Bond Street.',
         ],
         bonusOptions: [
@@ -931,11 +932,11 @@ export function createEnglandTrip() {
         title: 'Selfridges Jellycat Fish & Chips Experience Slot',
         category: 'Activity',
         dayId: 'day-09',
-        dueBy: 'As soon as slots drop (~4 weeks ahead)',
+        dueBy: 'Tue Feb 23, 2027 (Opens 7 days ahead!)',
         status: 'todo',
         confirmationCode: '',
         costLocal: 45,
-        notes: 'Book online in advance for Tue Mar 2 afternoon!',
+        notes: 'Bookings open exactly 7 days in advance — book on Tue Feb 23, 2027 (your arrival day in England!) for Tue Mar 2 afternoon.',
         url: 'https://www.selfridges.com/',
       },
       {

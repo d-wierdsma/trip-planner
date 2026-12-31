@@ -72,7 +72,9 @@ export function ItineraryView({ trip, currencyMode, onUpdateTrip }) {
   const [search, setSearch] = useState('');
   const [expandedBackups, setExpandedBackups] = useState({});
   const [highlightedDayId, setHighlightedDayId] = useState(null);
+  const [swipeOffset, setSwipeOffset] = useState(0);
   const scrubberPillRefs = useRef({});
+  const touchStartRef = useRef(null);
 
   // Day edit modal state
   const [editingDay, setEditingDay] = useState(null);
@@ -148,6 +150,49 @@ export function ItineraryView({ trip, currencyMode, onUpdateTrip }) {
     },
     [filteredDays]
   );
+
+  // Touch swipe left/right between days in Day-by-Day mode
+  function handleDayTouchStart(e) {
+    if (viewMode !== 'single' || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    touchStartRef.current = { x: t.clientX, y: t.clientY, locked: null };
+  }
+
+  function handleDayTouchMove(e) {
+    const start = touchStartRef.current;
+    if (!start || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - start.x;
+    const dy = e.touches[0].clientY - start.y;
+
+    if (!start.locked) {
+      if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) {
+        start.locked = 'vertical';
+        return;
+      }
+      if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+        start.locked = 'horizontal';
+      }
+    }
+
+    if (start.locked === 'horizontal') {
+      const clamped = Math.max(-72, Math.min(72, dx * 0.45));
+      setSwipeOffset(clamped);
+    }
+  }
+
+  function handleDayTouchEnd(e) {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    setSwipeOffset(0);
+    if (!start || start.locked !== 'horizontal') return;
+    const endX = e.changedTouches?.[0]?.clientX ?? start.x;
+    const dx = endX - start.x;
+    if (dx < -55 && activeIndex < filteredDays.length - 1) {
+      goToIndex(activeIndex + 1);
+    } else if (dx > 55 && activeIndex > 0) {
+      goToIndex(activeIndex - 1);
+    }
+  }
 
   // Auto-center active day pill in horizontal scrubber when navigating
   useEffect(() => {
@@ -504,10 +549,10 @@ export function ItineraryView({ trip, currencyMode, onUpdateTrip }) {
                   </span>
                 )}
                 {(day.transportMode || day.travelTimes) && (
-                  <span className="inline-flex items-center gap-1.5 rounded-xl bg-black/35 border border-white/15 px-3 py-1.5 text-sky-50 backdrop-blur-md">
+                  <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-xl bg-black/35 border border-white/15 px-3 py-1.5 text-sky-50 backdrop-blur-md">
                     <Car className="h-3.5 w-3.5 text-sky-300 shrink-0" />
-                    <span className="font-semibold">{day.transportMode}</span>
-                    {day.travelTimes && <span className="opacity-85">· {day.travelTimes}</span>}
+                    <span className="font-semibold whitespace-nowrap">{day.transportMode}</span>
+                    {day.travelTimes && <span className="opacity-90">· {day.travelTimes}</span>}
                   </span>
                 )}
               </div>
@@ -515,16 +560,16 @@ export function ItineraryView({ trip, currencyMode, onUpdateTrip }) {
           </div>
         </div>
 
-        {/* Card Body — Rich 2-Column Spread in Day-by-Day Mode, Clean Stacked in All-Days Mode */}
+        {/* Card Body — Full-width readable paragraphs on mobile, 2-Column Spread on Desktop */}
         <div
-          className={`p-5 sm:p-6 ${
-            isSingleMode ? 'grid grid-cols-1 lg:grid-cols-12 gap-6' : 'space-y-4'
+          className={`p-3.5 sm:p-6 ${
+            isSingleMode ? 'grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6' : 'space-y-4'
           }`}
         >
           {/* Main Column: Planned Activities & Notes */}
-          <div className={isSingleMode ? 'lg:col-span-7 space-y-5' : 'space-y-4'}>
+          <div className={isSingleMode ? 'lg:col-span-7 space-y-4 sm:space-y-5' : 'space-y-4'}>
             <div>
-              <div className="mb-3 flex items-center justify-between">
+              <div className="mb-2.5 sm:mb-3 flex items-center justify-between">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-[#5C6660]">
                   Planned Schedule ({(day.activities || []).length})
                 </h4>
@@ -541,16 +586,22 @@ export function ItineraryView({ trip, currencyMode, onUpdateTrip }) {
                         key={act.id}
                         className="group flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3 rounded-2xl border border-[#ECE7DD] bg-[#FCFBF8] p-3.5 hover:border-[#D5CEC0] hover:bg-white hover:shadow-xs transition"
                       >
-                        <div className="flex items-start gap-3 min-w-0">
+                        <div className="flex items-start gap-3 min-w-0 flex-1">
+                          {/* Desktop left icon column; hidden on mobile so paragraphs span full width */}
                           <div
-                            className={`mt-0.5 flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl border ${cat.bg} ${cat.text} ${cat.border}`}
+                            className={`hidden sm:flex mt-0.5 h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${cat.bg} ${cat.text} ${cat.border}`}
                             title={cat.label}
                           >
-                            <ActIcon className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
+                            <ActIcon className="h-4.5 w-4.5" />
                           </div>
 
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                              <span
+                                className={`inline-flex sm:hidden h-6 w-6 items-center justify-center rounded-lg border ${cat.bg} ${cat.text} ${cat.border}`}
+                              >
+                                <ActIcon className="h-3.5 w-3.5" />
+                              </span>
                               <span className="rounded-md bg-[#EFECE4] px-2 py-0.5 text-[11px] font-bold text-[#3C4640]">
                                 {act.time || 'Flexible'}
                               </span>
@@ -563,11 +614,11 @@ export function ItineraryView({ trip, currencyMode, onUpdateTrip }) {
                                 </span>
                               )}
                             </div>
-                            <div className="mt-1 font-display text-base font-semibold text-[#1C2420] leading-snug">
+                            <div className="mt-1.5 font-display text-[17px] sm:text-base font-semibold text-[#1C2420] leading-snug">
                               {act.title}
                             </div>
                             {act.details && (
-                              <p className="mt-1 text-xs text-[#5C6660] leading-relaxed">
+                              <p className="mt-1.5 text-[13.5px] sm:text-xs text-[#4A544F] leading-relaxed">
                                 {act.details}
                               </p>
                             )}
@@ -642,19 +693,15 @@ export function ItineraryView({ trip, currencyMode, onUpdateTrip }) {
 
             {/* Logistics & Family Notes */}
             {(day.notes || []).length > 0 && (
-              <div className="rounded-2xl border border-[#EAE2D0] bg-[#F7F3E9] px-4 py-3.5">
-                <div className="flex items-start gap-2.5">
-                  <StickyNote className="mt-0.5 h-4 w-4 shrink-0 text-[#8A6D3B]" />
-                  <div className="space-y-1">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#8A6D3B]">
-                      Family Notes &amp; Logistics
-                    </div>
-                    <ul className="space-y-1 text-xs text-[#3C4640] leading-relaxed">
-                      {day.notes.map((note, nIdx) => (
-                        <li key={nIdx}>• {note}</li>
-                      ))}
-                    </ul>
-                  </div>
+              <div className="rounded-2xl border border-[#EAE2D0] bg-[#F7F3E9] px-3.5 py-3.5 sm:px-4 space-y-2">
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#8A6D3B]">
+                  <StickyNote className="h-3.5 w-3.5 shrink-0" />
+                  Family Notes &amp; Logistics
+                </div>
+                <div className="space-y-2 text-[13.5px] sm:text-xs text-[#3C4640] leading-relaxed">
+                  {day.notes.map((note, nIdx) => (
+                    <p key={nIdx}>{note}</p>
+                  ))}
                 </div>
               </div>
             )}
@@ -1091,8 +1138,23 @@ export function ItineraryView({ trip, currencyMode, onUpdateTrip }) {
             </div>
           </div>
 
-          {/* Focused Visual Day Spread */}
-          {renderVisualDayCard(currentDay, true)}
+          {/* Focused Visual Day Spread — Swipe Left / Right on Touch Devices */}
+          <div
+            key={currentDay.id}
+            onTouchStart={handleDayTouchStart}
+            onTouchMove={handleDayTouchMove}
+            onTouchEnd={handleDayTouchEnd}
+            style={{
+              transform: swipeOffset ? `translateX(${swipeOffset}px)` : undefined,
+              transition: swipeOffset ? 'none' : 'transform 180ms ease-out',
+            }}
+            className="animate-day-enter touch-pan-y"
+          >
+            {renderVisualDayCard(currentDay, true)}
+            <p className="mt-2 text-center text-[11px] text-[#7A827D] sm:hidden no-print">
+              Tip: Swipe left or right on the day card to switch days
+            </p>
+          </div>
 
           {/* Bottom Next/Prev Day Footer */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 no-print">
